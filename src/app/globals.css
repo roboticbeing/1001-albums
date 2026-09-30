@@ -53,29 +53,38 @@ a { color: inherit; text-decoration: none; }
 .album-kicker { color: var(--palette-2); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 700; letter-spacing: .13em; margin: 0 0 12px; text-align: center; text-transform: uppercase; }
 .album-details { max-width: 560px; text-align: left; }
 .album-details h2 { border-bottom: 0; color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: clamp(26px, 3.8vw, 48px); font-weight: 400; letter-spacing: -.02em; line-height: 1.04; margin: 0 auto 14px; max-width: 100%; overflow-wrap: anywhere; padding-bottom: 0; text-wrap: balance; }
-.album-details h2.long-title { border-bottom: 1px solid var(--line); display: -webkit-box; font-size: clamp(24px, 3vw, 38px); max-height: calc(3.12em + 14px); overflow: hidden; padding-bottom: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+/* Two lines sit between background stripes; the stripe below acts as the underline. */
+.album-details h2.long-title { display: -webkit-box; font-size: clamp(22px, 2.2vw, 28px); margin: -14px auto 14px; max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .album-line { color: var(--foreground); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 400; margin: 0; }
-.submitted-by { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 18px 0 0; opacity: .68; text-transform: uppercase; }
+.submitted-by { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 30px 0 0; opacity: .68; text-transform: uppercase; }
 .submitted-by strong { color: color-mix(in srgb, var(--foreground) 55%, white); font-weight: 700; }
 .album-description { color: var(--palette-3); flex: 0 0 48px; font-family: Georgia, serif; font-size: 17px; font-style: normal; height: 48px; line-height: 1.4; margin: 18px 0 0; max-width: none; min-width: 0; opacity: 1; overflow: hidden; }
-.home-description-wrap { height: 48px; margin: 18px 0 0; position: relative; }
-.home-description-wrap .album-description { height: 48px; margin: 0; }
-.home-description-wrap.expanded .album-description { background: var(--palette-1); border-radius: 10px; box-shadow: 0 14px 30px rgba(0, 0, 0, .18); height: 180px; left: 0; max-height: 180px; overflow-y: auto; padding: 10px 32px; position: absolute; right: 0; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; top: 0; z-index: 4; }
+.home-description-wrap { margin: 12px 0 0; max-height: 48px; position: relative; }
+.home-description-wrap .album-description { height: auto; margin: 0; max-height: 48px; }
+/* Only long (two-line) notes can expand, so hold the collapsed height while the text overlays. */
+.home-description-wrap.expanded { height: 48px; position: static; }
+.home-description-wrap.expanded .album-description { background: var(--palette-1); border-radius: 10px; bottom: 0; box-shadow: 0 14px 30px rgba(0, 0, 0, .18); height: auto; left: 0; max-height: none; overflow-y: auto; padding: 10px 32px; position: absolute; right: 0; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; top: 12px; z-index: 4; }
+.home-description-wrap.expanded .collection-note-close { top: 18px; }
 .home-description-wrap.expanded .album-description::-webkit-scrollbar { width: 6px; }
 .home-description-wrap.expanded .album-description::-webkit-scrollbar-track { background: transparent; }
 .home-description-wrap.expanded .album-description::-webkit-scrollbar-thumb { background: var(--palette-3); border-radius: 999px; }
 .home-description-toggle { background: none; border: 0; color: var(--foreground); cursor: pointer; font-family: var(--font-geist-sans), sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .08em; line-height: 1.4; margin-left: 10px; padding: 0; position: relative; text-decoration: none; top: -.5px; vertical-align: baseline; }
-.review-layout { align-items: stretch; display: flex; flex-direction: column; gap: 8px; }
-.review-layout.without-description { margin-top: 12px; }
+.review-layout { align-items: stretch; display: flex; flex-direction: column; gap: 8px; position: relative; }
+.review-layout.without-description { margin-top: 6px; }
 .review-button { background: none; border: 0; border-bottom: 1px solid currentColor; color: var(--palette-3); cursor: pointer; display: inline-block; font: inherit; font-size: 12px; padding: 0 0 3px; }
 .review-button:hover { color: var(--foreground); }
 .inline-review-form { align-items: start; background: color-mix(in srgb, var(--palette-1) 32%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); border-radius: 18px; display: grid; gap: 10px 16px; grid-template-columns: auto minmax(0, 1fr); margin: 0; max-width: 560px; padding: 14px 14px 8px; width: 100%; }
+.inline-review-form.compact { padding-bottom: 2px; padding-top: 10px; row-gap: 4px; }
+.inline-review-form.compact textarea { padding-bottom: 7px; padding-top: 7px; }
 .rating-rail { align-items: center; display: flex; flex-direction: column; gap: 8px; grid-row: span 2; }
 .star-rating { display: flex; gap: 2px; }
 .star { background: none; border: 0; color: transparent; cursor: pointer; font-size: 27px; line-height: 1; padding: 0 2px; -webkit-text-stroke: 1px var(--star-color, var(--palette-3)); }
 .star.full { color: var(--star-color, var(--palette-3)); }
 .star.half { background: linear-gradient(90deg, var(--star-color, var(--palette-3)) 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; }
-.inline-review-form textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--foreground); font: inherit; padding: 10px; resize: vertical; width: 100%; }
+.inline-review-form textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--foreground); font: inherit; padding: 10px; resize: vertical; scrollbar-color: var(--star-color, var(--palette-3)) transparent; scrollbar-width: thin; width: 100%; }
+.inline-review-form textarea::-webkit-scrollbar { width: 6px; }
+.inline-review-form textarea::-webkit-scrollbar-track { background: transparent; }
+.inline-review-form textarea::-webkit-scrollbar-thumb { background: var(--star-color, var(--palette-3)); border-radius: 999px; }
 .save-review { background: var(--foreground); border: 0; border-radius: 999px; color: var(--palette-1); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 10px; }
 .save-review:disabled { cursor: not-allowed; opacity: .45; }
 .inline-review-message { color: var(--foreground); font-size: 12px; grid-column: 2; grid-row: 2; line-height: 1.3; margin: 0; min-height: 16px; opacity: 0; text-align: center; }
@@ -300,3 +309,8 @@ a { color: inherit; text-decoration: none; }
     color: #fffaf0;
   }
 }
+
+/* Matching strips of the middle band along the top and bottom window edges. */
+.album-stage::before { --band-a: color-mix(in srgb, var(--palette-1) 30%, transparent); --band-b: color-mix(in srgb, var(--palette-2) 24%, transparent); --edge-strip-top: 20px; --edge-strip-bottom: 20px; background: linear-gradient(to bottom, var(--band-b) 0 var(--edge-strip-top), var(--band-a) var(--edge-strip-top) 210px, var(--band-b) 210px 420px, var(--band-a) 420px max(420px, calc(100% - var(--edge-strip-bottom))), var(--band-b) max(420px, calc(100% - var(--edge-strip-bottom))) 100%) no-repeat; }
+/* Bottom stripes mirror the top ones so the bottom strip meets a stripe like the top does. */
+.album-stage::after { --stripe: color-mix(in srgb, var(--palette-3) 30%, transparent); --stripes: transparent 0 20px, var(--stripe) 20px 22px, transparent 22px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px; background: linear-gradient(to bottom, var(--stripes)) top / 100% 50% no-repeat, linear-gradient(to top, transparent 0 20px, var(--stripe) 20px 24px, transparent 24px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px) bottom / 100% 50% no-repeat; }

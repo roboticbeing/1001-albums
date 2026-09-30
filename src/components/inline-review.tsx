@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 
-export function InlineReview() {
+export function InlineReview({ compact = false }: { compact?: boolean }) {
   const [score, setScore] = useState(0);
   const [hoverScore, setHoverScore] = useState(0);
   const [body, setBody] = useState("");
@@ -21,7 +21,7 @@ export function InlineReview() {
 
   return (
     <div className="inline-review">
-      <form className="inline-review-form" onSubmit={submitReview}>
+      <form className={`inline-review-form${compact ? " compact" : ""}`} onSubmit={submitReview}>
         <div className="rating-rail">
           <div className="star-rating" onMouseLeave={() => setHoverScore(0)} aria-label="Your rating">
             {[1, 2, 3, 4, 5].map((value) => {
@@ -32,7 +32,7 @@ export function InlineReview() {
           </div>
           <button className="save-review" type="submit" disabled={!score}>Save review <span aria-hidden="true">-&gt;</span></button>
         </div>
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="What did you think? (optional)" rows={4} />
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="What did you think? (optional)" rows={compact ? 2 : 3} />
         <p className={`inline-review-message${message ? " visible" : ""}`} role="status">{message || " "}</p>
       </form>
     </div>

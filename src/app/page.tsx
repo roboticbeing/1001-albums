@@ -96,7 +96,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
                 <p className="submitted-by">Added by <strong>{album.addedBy}</strong></p>
               <div className={`review-layout${album.whyAdded ? "" : " without-description"}`}>
                   {album.whyAdded && <ExpandableDescription text={album.whyAdded} />}
-                <InlineReview />
+                <InlineReview compact={Boolean(album.whyAdded)} />
               </div>
             </div>
           </div>
