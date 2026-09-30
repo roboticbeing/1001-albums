@@ -62,6 +62,11 @@ function extractPalette(image: HTMLImageElement) {
 
   const averageBrightness = samples.reduce((total, [red, green, blue]) => total + (red * 0.299 + green * 0.587 + blue * 0.114), 0) / samples.length;
   centers.forEach((color, index) => document.documentElement.style.setProperty(`--palette-${index + 1}`, toCssColor(color)));
+  const brightness = ([red, green, blue]: Color) => red * 0.299 + green * 0.587 + blue * 0.114;
+  const chroma = (color: Color) => Math.max(...color) - Math.min(...color);
+  // Only muted, darkish accents on dark covers disappear; saturated darks like red stay readable.
+  const starNeedsLift = brightness(centers[2]) < 100 && chroma(centers[2]) < 60 && averageBrightness < 110;
+  document.documentElement.style.setProperty("--star-color", starNeedsLift ? "color-mix(in srgb, var(--palette-3) 35%, #fffaf0)" : "var(--palette-3)");
   const backgroundBrightness = samples.reduce((total, [red, green, blue]) => total + (red * 0.299 + green * 0.587 + blue * 0.114), 0) / samples.length;
   const isLightBackground = backgroundBrightness > 140;
   document.documentElement.style.setProperty("--cover-ink", isLightBackground ? "#161719" : "#fffaf0");

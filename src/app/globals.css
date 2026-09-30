@@ -72,9 +72,9 @@ a { color: inherit; text-decoration: none; }
 .inline-review-form { align-items: start; background: color-mix(in srgb, var(--palette-1) 32%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); border-radius: 18px; display: grid; gap: 10px 16px; grid-template-columns: auto minmax(0, 1fr); margin: 0; max-width: 560px; padding: 14px 14px 8px; width: 100%; }
 .rating-rail { align-items: center; display: flex; flex-direction: column; gap: 8px; grid-row: span 2; }
 .star-rating { display: flex; gap: 2px; }
-.star { background: none; border: 0; color: transparent; cursor: pointer; font-size: 27px; line-height: 1; padding: 0 2px; -webkit-text-stroke: 1px var(--palette-3); }
-.star.full { color: var(--palette-3); }
-.star.half { background: linear-gradient(90deg, var(--palette-3) 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; }
+.star { background: none; border: 0; color: transparent; cursor: pointer; font-size: 27px; line-height: 1; padding: 0 2px; -webkit-text-stroke: 1px var(--star-color, var(--palette-3)); }
+.star.full { color: var(--star-color, var(--palette-3)); }
+.star.half { background: linear-gradient(90deg, var(--star-color, var(--palette-3)) 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; }
 .inline-review-form textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--foreground); font: inherit; padding: 10px; resize: vertical; width: 100%; }
 .save-review { background: var(--foreground); border: 0; border-radius: 999px; color: var(--palette-1); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 10px; }
 .save-review:disabled { cursor: not-allowed; opacity: .45; }
