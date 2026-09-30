@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CoverPalette } from "@/components/cover-palette";
+import { ExpandableDescription } from "@/components/expandable-description";
+import { formatAlbumDuration } from "@/lib/duration";
 
 export type CollectionReview = { author: string; body: string; comments: Array<{ author: string; body: string }> };
 
@@ -17,6 +19,7 @@ export type CollectionAlbum = {
   whyAdded: string;
   averageRating: number | null;
   reviews: CollectionReview[];
+  durationMs: number | null;
 };
 
 function startsAWord(value: string, query: string) {
@@ -25,27 +28,25 @@ function startsAWord(value: string, query: string) {
   return queryWords.length > 0 && queryWords.every((queryWord) => valueWords.some((valueWord) => valueWord.startsWith(queryWord)));
 }
 
-function shortenNote(value: string) {
-  const limit = 100;
-  return value.length > limit ? `${value.slice(0, limit).trimEnd()}...` : value;
-}
-
 export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum[]; archive: CollectionAlbum[] }) {
   const [mode, setMode] = useState<"unchosen" | "archive">("unchosen");
   const [collection, setCollection] = useState(albums);
+  const [archivedCollection, setArchivedCollection] = useState(archive);
   const [index, setIndex] = useState(0);
   const [spotlightAuthor, setSpotlightAuthor] = useState<string | null>(null);
   const [spotlightArtist, setSpotlightArtist] = useState<string | null>(null);
   const [userQuery, setUserQuery] = useState("");
   const [userSearchOpen, setUserSearchOpen] = useState(false);
-  const [noteExpanded, setNoteExpanded] = useState(false);
+  const [editingDescription, setEditingDescription] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+  const [descriptionMessage, setDescriptionMessage] = useState("");
+  const [savingDescription, setSavingDescription] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const noteWrapRef = useRef<HTMLDivElement>(null);
-  const activeCollection = mode === "archive" ? archive : collection;
+  const activeCollection = mode === "archive" ? archivedCollection : collection;
   const album = activeCollection[index] ?? activeCollection[0];
-  const albumsByAuthor = spotlightAuthor ? [...collection, ...archive].filter((item) => item.addedBy === spotlightAuthor) : [];
-  const albumsByArtist = spotlightArtist ? [...collection, ...archive].filter((item) => item.artist === spotlightArtist) : [];
-  const allAlbums = [...collection, ...archive];
+  const albumsByAuthor = spotlightAuthor ? [...collection, ...archivedCollection].filter((item) => item.addedBy === spotlightAuthor) : [];
+  const albumsByArtist = spotlightArtist ? [...collection, ...archivedCollection].filter((item) => item.artist === spotlightArtist) : [];
+  const allAlbums = [...collection, ...archivedCollection];
   const existingUsers = [...new Set(allAlbums.map((item) => item.addedBy))].sort((first, second) => first.localeCompare(second));
   const normalizedQuery = userQuery.trim().toLowerCase();
   const matchingUsers = existingUsers.filter((user) => startsAWord(user, normalizedQuery));
@@ -57,24 +58,15 @@ export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum
   }, [userSearchOpen]);
 
   useEffect(() => {
-    if (!noteExpanded) return;
-    function handleOutsideClick(event: PointerEvent) {
-      if (!noteWrapRef.current?.contains(event.target as Node)) setNoteExpanded(false);
-    }
-    document.addEventListener("pointerdown", handleOutsideClick);
-    return () => document.removeEventListener("pointerdown", handleOutsideClick);
-  }, [noteExpanded]);
-
-  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
-      if (target?.matches("input, textarea, select, button")) return;
+      if (target?.matches("input, textarea, select") || (target?.matches("button") && !target.matches(".home-description-toggle, .collection-note-close"))) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const direction = event.key === "ArrowLeft" ? -1 : 1;
       setUserQuery("");
       setUserSearchOpen(false);
-      setNoteExpanded(false);
+      setEditingDescription(false);
       setIndex((current) => Math.max(0, Math.min(activeCollection.length - 1, current + direction)));
     }
 
@@ -87,14 +79,38 @@ export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum
     setIndex(0);
     setUserQuery("");
     setUserSearchOpen(false);
-    setNoteExpanded(false);
+    setEditingDescription(false);
   }
 
   function move(step: number) {
     setUserQuery("");
     setUserSearchOpen(false);
-    setNoteExpanded(false);
+    setEditingDescription(false);
     setIndex((current) => Math.max(0, Math.min(activeCollection.length - 1, current + step)));
+  }
+
+  async function saveDescription(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!album || album.id === null) return;
+
+    setSavingDescription(true);
+    setDescriptionMessage("");
+    const response = await fetch(`/api/albums/${album.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ whyAdded: descriptionDraft }),
+    });
+    const result = await response.json().catch(() => null) as { error?: string; whyAdded?: string } | null;
+    setSavingDescription(false);
+    if (!response.ok) {
+      setDescriptionMessage(result?.error ?? "Could not save the description.");
+      return;
+    }
+
+    const whyAdded = result?.whyAdded ?? descriptionDraft.trim();
+    setCollection((current) => current.map((item) => item.id === album.id ? { ...item, whyAdded } : item));
+    setArchivedCollection((current) => current.map((item) => item.id === album.id ? { ...item, whyAdded } : item));
+    setEditingDescription(false);
   }
 
   async function deleteAlbum() {
@@ -107,7 +123,7 @@ export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum
   }
 
   function jumpToAlbum(target: CollectionAlbum) {
-    const archiveIndex = archive.findIndex((item) => item.id === target.id);
+    const archiveIndex = archivedCollection.findIndex((item) => item.id === target.id);
     if (archiveIndex !== -1) {
       setMode("archive");
       setIndex(archiveIndex);
@@ -120,7 +136,7 @@ export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum
     }
     setSpotlightAuthor(null);
     setSpotlightArtist(null);
-    setNoteExpanded(false);
+    setEditingDescription(false);
   }
 
   function selectUser(user: string) {
@@ -138,43 +154,54 @@ export function CollectionBrowser({ albums, archive }: { albums: CollectionAlbum
   }
 
   if (!album) return null;
-
+  const durationLabel = formatAlbumDuration(album.durationMs) ?? "— min";
   return (
     <CoverPalette imageUrl={album.coverUrl}>
       <main className="collection-page">
         <header className="collection-header">
           <a href="/">Home</a><span>The collection</span>
         </header>
-        <nav className="collection-modes" aria-label="Collection views">
-          <button className={mode === "unchosen" ? "selected" : ""} type="button" onClick={() => selectMode("unchosen")}>To Listen</button>
-          <button className={mode === "archive" ? "selected" : ""} type="button" onClick={() => selectMode("archive")}>Archive</button>
-          <div className={`collection-user-search${userSearchOpen ? " open" : ""}`}>
-            <button className="collection-search-toggle" type="button" onClick={() => setUserSearchOpen((open) => !open)} aria-label={userSearchOpen ? "Close user search" : "Search users"} title={userSearchOpen ? "Close user search" : "Search users"}><svg className="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></button>
-            {userSearchOpen && <>
-              <div className="collection-search-dropdown">
-                <div className="collection-search-input-wrap">
-                  <input ref={searchInputRef} id="collection-user-search" type="text" value={userQuery} onChange={(event) => setUserQuery(event.target.value)} autoComplete="off" />
-                  {userQuery && <button className="collection-search-clear" type="button" onClick={() => setUserQuery("")} aria-label="Clear search"><span className="search-clear-glyph" aria-hidden="true" /></button>}
-                </div>
-                {userQuery.trim() && <div className="collection-user-results" role="listbox" aria-label="Search results">
-                  {matchingUsers.length > 0 && <><span className="collection-search-heading collection-search-users">Users</span>{matchingUsers.map((user) => <button className="collection-search-users" key={`user-${user}`} type="button" role="option" onClick={() => selectUser(user)}>{user}</button>)}</>}
-                  {matchingArtists.length > 0 && <><span className="collection-search-heading collection-search-artists">Artists</span>{matchingArtists.map((artist) => <button className="collection-search-artists" key={`artist-${artist}`} type="button" role="option" onClick={() => selectArtist(artist)}>{artist}</button>)}</>}
-                  {matchingAlbums.length > 0 && <><span className="collection-search-heading collection-search-albums">Albums</span>{matchingAlbums.map((item) => <button className="collection-search-albums" key={`album-${item.id ?? item.title}`} type="button" role="option" onClick={() => { setUserQuery(""); setUserSearchOpen(false); jumpToAlbum(item); }}>{item.title}</button>)}</>}
-                  {!matchingUsers.length && !matchingArtists.length && !matchingAlbums.length && <span>No matches</span>}
+        <section className="collection-browser" aria-live="polite">
+          <div className="collection-cover-area">
+            <nav className="collection-modes" aria-label="Collection views">
+              <button className={mode === "unchosen" ? "selected" : ""} type="button" onClick={() => selectMode("unchosen")}>To Listen</button>
+              <button className={mode === "archive" ? "selected" : ""} type="button" onClick={() => selectMode("archive")}>Archive</button>
+              <div className={`collection-user-search${userSearchOpen ? " open" : ""}`}>
+                <button className="collection-search-toggle" type="button" onClick={() => setUserSearchOpen((open) => !open)} aria-label={userSearchOpen ? "Close user search" : "Search users"} title={userSearchOpen ? "Close user search" : "Search users"}><svg className="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></button>
+                {userSearchOpen && <div className="collection-search-dropdown">
+                  <div className="collection-search-input-wrap">
+                    <input ref={searchInputRef} id="collection-user-search" type="text" value={userQuery} onChange={(event) => setUserQuery(event.target.value)} autoComplete="off" />
+                    {userQuery && <button className="collection-search-clear" type="button" onClick={() => setUserQuery("")} aria-label="Clear search"><span className="search-clear-glyph" aria-hidden="true" /></button>}
+                  </div>
+                  {userQuery.trim() && <div className="collection-user-results" role="listbox" aria-label="Search results">
+                    {matchingUsers.length > 0 && <><span className="collection-search-heading collection-search-users">Users</span>{matchingUsers.map((user) => <button className="collection-search-users" key={`user-${user}`} type="button" role="option" onClick={() => selectUser(user)}>{user}</button>)}</>}
+                    {matchingArtists.length > 0 && <><span className="collection-search-heading collection-search-artists">Artists</span>{matchingArtists.map((artist) => <button className="collection-search-artists" key={`artist-${artist}`} type="button" role="option" onClick={() => selectArtist(artist)}>{artist}</button>)}</>}
+                    {matchingAlbums.length > 0 && <><span className="collection-search-heading collection-search-albums">Albums</span>{matchingAlbums.map((item) => <button className="collection-search-albums" key={`album-${item.id ?? item.title}`} type="button" role="option" onClick={() => { setUserQuery(""); setUserSearchOpen(false); jumpToAlbum(item); }}>{item.title}</button>)}</>}
+                    {!matchingUsers.length && !matchingArtists.length && !matchingAlbums.length && <span>No matches</span>}
+                  </div>}
                 </div>}
               </div>
-            </>}
+            </nav>
+            <button className="collection-cover-link" type="button" onClick={() => window.open(album.spotifyUrl, "_blank", "noopener,noreferrer")} aria-label={`Open ${album.title} on Spotify`}>
+              <span className="collection-cover" role="img" aria-label={`${album.title} cover`} style={{ backgroundImage: `url(${album.coverUrl})` }} />
+            </button>
           </div>
-        </nav>
-        <section className="collection-browser" aria-live="polite">
-          <button className="collection-cover-link" type="button" onClick={() => window.open(album.spotifyUrl, "_blank", "noopener,noreferrer")} aria-label={`Open ${album.title} on Spotify`}>
-            <span className="collection-cover" role="img" aria-label={`${album.title} cover`} style={{ backgroundImage: `url(${album.coverUrl})` }} />
-          </button>
           <div className="collection-details">
-            <h2 className={album.title.length > 28 ? "long-title" : undefined}>{album.title}</h2>
-            <p className="collection-meta">{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</p>
+            <h2 className={album.title.length > 32 ? "long-title" : undefined}>{album.title}</h2>
+            <p className="collection-meta"><span className={`album-artist-year${album.artist.length > 40 ? " long-artist" : ""}`}>{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</span><span className="album-runtime-inline" aria-label={album.durationMs === null ? "Album length unavailable" : `Album length ${durationLabel}`}>{durationLabel}</span></p>
             <p className="collection-added">Added by <button type="button" className="collection-added-name" onClick={() => selectUser(album.addedBy)}>{album.addedBy}</button></p>
-            <div className="collection-why-wrap" ref={noteWrapRef}><p className={`collection-why${noteExpanded ? " expanded" : ""}`}><span className="collection-note-scroll">{album.whyAdded ? `“${noteExpanded ? album.whyAdded : shortenNote(album.whyAdded)}”` : " "}{album.whyAdded.length > 100 && <button className="collection-note-toggle" type="button" onClick={() => setNoteExpanded((expanded) => !expanded)}>{noteExpanded ? "Show less" : "Read more"}</button>}</span></p>{noteExpanded && <button className="collection-note-close" type="button" onClick={() => setNoteExpanded(false)} aria-label="Close note"><span className="search-clear-glyph" aria-hidden="true" /></button>}</div>
+              {editingDescription ? <form className="collection-description-edit" onSubmit={saveDescription}>
+                <label htmlFor="collection-description-edit">Why did you pick this album?</label>
+                <textarea id="collection-description-edit" value={descriptionDraft} maxLength={2000} onChange={(event) => setDescriptionDraft(event.target.value)} />
+                <div className="collection-description-edit-actions">
+                  <button className="save-review" type="submit" disabled={savingDescription}>{savingDescription ? "Saving..." : "Save description"}</button>
+                  <button className="collection-action" type="button" onClick={() => { setEditingDescription(false); setDescriptionMessage(""); }}>Cancel</button>
+                </div>
+                {descriptionMessage && <p className="collection-description-message" role="status">{descriptionMessage}</p>}
+              </form> : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={240} className="collection-description" emptyText="¯\_(ツ)_/¯" />}
+              <div className="collection-actions">
+                {album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : "Add description"}</button>}
+              </div>
             {mode === "archive" && <div className="archive-summary"><strong>{album.averageRating ? `${album.averageRating.toFixed(1)} / 5 average` : "No ratings yet"}</strong><span>{album.reviews.length} review{album.reviews.length === 1 ? "" : "s"}</span></div>}
             <div className="collection-controls">
               <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label="Previous album">←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label="Next album">→</button>

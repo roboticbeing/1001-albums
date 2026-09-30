@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #d6b4a5;
-  --palette-1: #f1e5d7;
-  --palette-2: #d6b4a5;
-  --palette-3: #713d50;
-  --foreground: #32232c;
-  --muted: #705d60;
-  --line: rgba(50, 35, 44, .23);
-  --accent: #fff8ee;
+  --background: #171a25;
+  --palette-1: #38485b;
+  --palette-2: #2d4960;
+  --palette-3: #713146;
+  --foreground: #f3e9df;
+  --muted: #c0b2b0;
+  --line: rgba(243, 233, 223, .24);
+  --accent: #fffaf0;
 }
 
 @theme inline {
@@ -52,18 +52,33 @@ a { color: inherit; text-decoration: none; }
 .album-info { align-self: start; margin-top: 50px; max-width: 560px; position: relative; text-align: left; width: 100%; }
 .album-kicker { color: var(--palette-2); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 700; letter-spacing: .13em; margin: 0 0 12px; text-align: center; text-transform: uppercase; }
 .album-details { max-width: 560px; text-align: left; }
-.album-details h2 { border-bottom: 0; color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: clamp(26px, 3.8vw, 48px); font-weight: 400; letter-spacing: -.02em; line-height: 1.04; margin: 0 auto 14px; max-width: 100%; overflow-wrap: anywhere; padding-bottom: 0; text-wrap: balance; }
+.album-details h2, .collection-details h2 { border-bottom: 0; color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: clamp(26px, 3.8vw, 48px); font-weight: 400; letter-spacing: -.02em; line-height: 1.04; margin: 0 auto 14px; max-width: 100%; overflow-wrap: anywhere; padding-bottom: 0; text-wrap: balance; }
 /* Two lines sit between background stripes; the stripe below acts as the underline. */
-.album-details h2.long-title { display: -webkit-box; font-size: clamp(22px, 2.2vw, 28px); margin: -14px auto 14px; max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.album-line { color: var(--foreground); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 400; margin: 0; }
-.submitted-by { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 30px 0 0; opacity: .68; text-transform: uppercase; }
-.submitted-by strong { color: color-mix(in srgb, var(--foreground) 55%, white); font-weight: 700; }
-.album-description { color: var(--palette-3); flex: 0 0 48px; font-family: Georgia, serif; font-size: 17px; font-style: normal; height: 48px; line-height: 1.4; margin: 18px 0 0; max-width: none; min-width: 0; opacity: 1; overflow: hidden; }
-.home-description-wrap { margin: 12px 0 0; max-height: 48px; position: relative; }
+.album-details h2.long-title, .collection-details h2.long-title { display: -webkit-box; font-size: clamp(22px, 2.2vw, 28px); max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.album-details h2.long-title { margin: -14px auto 14px; }
+.collection-details h2.long-title { margin: -8px auto 14px; }
+@media (max-width: 640px) { .collection-details h2.long-title { margin-top: -19px; } }
+.album-line, .collection-meta { color: var(--foreground); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 400; margin: 0; }
+.album-line { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0 12px; }
+.album-artist-year.long-artist { font-size: 16px; }
+.album-artist-year { white-space: nowrap; }
+.submitted-by, .collection-added { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 30px 0 0; opacity: .68; text-transform: uppercase; }
+.album-info .submitted-by { margin-top: 22px; }
+.submitted-by strong, .collection-added strong, .collection-added-name { color: color-mix(in srgb, var(--foreground) 55%, white); font-weight: 700; }
+.album-description { color: var(--palette-3); font-family: Georgia, serif; font-size: 17px; line-height: 1.4; }
+.album-description { flex: 0 0 48px; font-style: normal; height: 48px; margin: 18px 0 0; max-width: none; min-width: 0; opacity: 1; overflow: hidden; }
+.home-description-wrap { height: 48px; margin: 12px 0 0; position: relative; }
+.home-description-wrap { max-height: 48px; }
 .home-description-wrap .album-description { height: auto; margin: 0; max-height: 48px; }
+.home-description-wrap.home-description-short:not(.expanded) { height: 32px; max-height: 32px; }
+.home-description-wrap.home-description-short:not(.expanded) .album-description { max-height: 32px; min-height: 32px; }
+.collection-description, .collection-description.expanded { height: 144px; max-height: 144px; }
+.collection-description .album-description { max-height: 144px; }
+.collection-description .description-placeholder { font-size: 32px; opacity: .65; }
 /* Only long (two-line) notes can expand, so hold the collapsed height while the text overlays. */
-.home-description-wrap.expanded { height: 48px; position: static; }
-.home-description-wrap.expanded .album-description { background: var(--palette-1); border-radius: 10px; bottom: 0; box-shadow: 0 14px 30px rgba(0, 0, 0, .18); height: auto; left: 0; max-height: none; overflow-y: auto; padding: 10px 32px; position: absolute; right: 0; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; top: 12px; z-index: 4; }
+.home-description-wrap.expanded { height: 48px; position: relative; }
+.home-description-wrap.expanded.collection-description { height: 144px; }
+.home-description-wrap.expanded .album-description { background: var(--palette-1); border-radius: 10px; height: 140px; left: 0; max-height: min(140px, 40vh); overflow-y: auto; padding: 10px 32px; position: absolute; right: 0; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; top: 12px; z-index: 4; }
 .home-description-wrap.expanded .collection-note-close { top: 18px; }
 .home-description-wrap.expanded .album-description::-webkit-scrollbar { width: 6px; }
 .home-description-wrap.expanded .album-description::-webkit-scrollbar-track { background: transparent; }
@@ -102,6 +117,7 @@ a { color: inherit; text-decoration: none; }
 .stage-links { display: flex; flex: 0 0 auto; gap: 28px; justify-content: center; margin-top: 16px; }
 .stage-links a { color: var(--accent); font-size: 12px; letter-spacing: .04em; text-shadow: 0 1px 10px rgba(23, 37, 58, .24); }
 .stage-links a:hover { color: var(--foreground); }
+.collection-page .stage-links { transform: translateY(32px); }
 .simple-page { display: flex; flex-direction: column; margin: 0 auto; max-width: 620px; min-height: 100dvh; padding: 28px 24px 38px; }
 .simple-header { align-items: baseline; display: flex; gap: 36px; justify-content: center; margin-bottom: auto; padding-bottom: 12vh; }
 .simple-header a { color: var(--foreground); font-size: 13px; font-weight: 700; }
@@ -145,7 +161,7 @@ a { color: inherit; text-decoration: none; }
 .add-page .simple-header { flex: 0 0 auto; margin: 0 auto; max-width: 1120px; padding-bottom: 0; }
 .add-page .simple-header a { color: var(--foreground); }
 .add-page .simple-header span { color: var(--palette-3); }
-.add-page .section-label, .add-page h1, .add-page .simple-copy, .add-page .album-form, .add-page .confirmation { margin-left: auto; margin-right: auto; width: min(100%, 720px); }
+.add-page .section-label, .add-page h1, .add-page .simple-copy, .add-page .album-form { margin-left: auto; margin-right: auto; width: min(100%, 720px); }
 .add-page .section-label { color: var(--palette-3); }
 .add-page h1 { color: var(--foreground); font-size: clamp(34px, 5vw, 58px); margin-bottom: 12px; }
 .add-page .simple-copy { color: var(--foreground); max-width: 430px; opacity: .72; }
@@ -161,7 +177,10 @@ a { color: inherit; text-decoration: none; }
 .add-page .selected-album { align-items: center; background: color-mix(in srgb, var(--palette-1) 28%, transparent); border-left-color: var(--palette-3); flex-direction: row-reverse; height: 96px; justify-content: space-between; margin: 0; max-width: 220px; overflow: hidden; padding: 8px 10px; text-align: left; width: 100%; }
 .add-page .selected-album-cover { height: 72px; }
 .add-page .selected-album small { color: var(--palette-3); }
-.add-page .confirmation { border-left-color: var(--palette-3); margin-left: auto; margin-right: auto; max-width: 420px; text-align: left; }
+.add-page > .added-toast { background: color-mix(in srgb, var(--palette-1) 92%, transparent); border-left: 3px solid var(--palette-3); border-radius: 12px; bottom: 24px; box-shadow: 0 14px 30px rgba(0, 0, 0, .14); color: var(--foreground); max-width: 300px; padding: 14px 40px 14px 16px; position: fixed; right: 24px; text-align: left; z-index: 10; }
+.added-toast p { font-size: 14px; line-height: 1.4; margin: 0 0 8px; }
+.added-toast a { color: var(--palette-3); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.added-toast-close { align-items: center; background: none; border: 0; color: var(--palette-3); cursor: pointer; display: flex; height: 20px; justify-content: center; padding: 0; position: absolute; right: 12px; top: 12px; width: 20px; }
 .add-page .simple-footer { flex: 0 0 auto; margin-top: auto; padding-top: 12px; }
 .collection-page { display: flex; flex-direction: column; isolation: isolate; min-height: 100dvh; padding: 28px clamp(20px, 6vw, 90px) 56px; position: relative; }
 .collection-page::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--palette-1) 30%, transparent) 0 50%, color-mix(in srgb, var(--palette-2) 24%, transparent) 50% 100%); background-size: 100% 420px; background-repeat: repeat-y; content: ""; inset: 0; opacity: .8; pointer-events: none; position: absolute; z-index: -1; }
@@ -170,7 +189,8 @@ a { color: inherit; text-decoration: none; }
 .collection-header { align-items: baseline; display: flex; gap: 48px; justify-content: center; margin: 0 auto; max-width: 1120px; padding: 0 8px 18px; width: 100%; }
 .collection-header a { font-size: 14px; font-weight: 700; }
 .collection-header span { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
-.collection-modes { align-items: center; display: flex; gap: 18px; justify-content: center; margin: 12px auto 0; position: relative; transform: translateY(20px); z-index: 3; }
+.collection-cover-area { align-items: center; display: flex; flex-direction: column; gap: 24px; justify-self: end; transform: translateY(12px); }
+.collection-modes { align-items: center; display: flex; gap: 18px; justify-content: center; margin: 0; position: relative; transform: translateY(-12px); z-index: 3; }
 .collection-modes button { background: none; border: 0; border-bottom: 1px solid transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; padding: 5px 2px; }
 .collection-modes button.selected, .collection-modes button:hover { border-color: var(--palette-3); color: var(--foreground); }
 .collection-user-search { align-self: center; position: relative; }
@@ -204,16 +224,19 @@ a { color: inherit; text-decoration: none; }
 .collection-browser { align-items: center; display: grid; flex: 1 1 auto; gap: clamp(36px, 6vw, 90px); grid-template-columns: minmax(300px, 460px) minmax(360px, 560px); justify-content: center; margin: 0 auto; max-width: 1080px; width: 100%; }
 .collection-cover-link { background: none; border: 0; cursor: pointer; justify-self: end; padding: 0; }
 .collection-cover { aspect-ratio: 1; background-position: center; background-size: cover; border: 3px solid rgba(245, 238, 226, .82); border-radius: 22px; box-shadow: 0 26px 70px rgba(62, 25, 31, .28); display: block; width: min(42vw, 58vh, 500px); }
-.collection-details { align-self: start; margin-top: 56px; max-width: 500px; }
+.collection-details { align-self: start; margin-top: 37px; max-width: 560px; }
 .collection-details { position: relative; }
 .collection-count { color: var(--palette-3); font-size: 11px; letter-spacing: .15em; margin: 10px 0 0; text-align: center; }
-.collection-details h2 { align-items: flex-start; border-bottom: 1px solid var(--line); color: var(--cover-ink, var(--foreground)); display: flex; flex-direction: column; font-family: "Times New Roman", Times, serif; font-size: clamp(18px, 2.5vw, 36px); font-weight: 400; height: 110px; justify-content: flex-end; letter-spacing: -.02em; line-height: 1.04; margin: 0 auto 14px; padding-bottom: 14px; text-wrap: balance; }
-.collection-details h2.long-title { font-size: clamp(16px, 2vw, 28px); }
-.collection-meta { color: var(--cover-ink, var(--foreground)); font-size: clamp(13px, 1.6vw, 18px); margin: 0; max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; width: max-content; }
-.collection-added { color: var(--palette-3); font-size: 12px; letter-spacing: .08em; margin: 18px 0 0; text-transform: uppercase; }
-.collection-added strong { color: var(--foreground); font-weight: 600; }
-.collection-added-name { background: none; border: 0; color: var(--foreground); cursor: pointer; font: inherit; font-weight: 600; padding: 0; text-decoration: none; }
+.collection-added-name { background: none; border: 0; cursor: pointer; font: inherit; padding: 0; text-decoration: none; }
 .collection-added-name:hover { color: var(--palette-3); }
+.collection-actions { align-items: center; display: flex; gap: 18px; margin-top: 8px; min-height: 18px; }
+.collection-action { background: none; border: 0; color: var(--foreground); cursor: pointer; font: inherit; font-size: 11px; padding: 2px 0; text-decoration: underline; }
+.collection-action:hover { color: var(--palette-3); }
+.collection-description-edit { display: grid; gap: 8px; margin-top: 12px; max-width: 560px; }
+.collection-description-edit label { color: var(--foreground); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.collection-description-edit textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 8px; color: var(--foreground); font: inherit; min-height: 76px; padding: 10px; resize: vertical; width: 100%; }
+.collection-description-edit-actions { align-items: center; display: flex; gap: 12px; }
+.collection-description-message { color: var(--foreground); font-size: 12px; margin: 0; }
 .spotlight-overlay { align-items: center; background: rgba(10, 12, 18, .55); display: flex; inset: 0; justify-content: center; padding: 24px; position: fixed; z-index: 20; }
 .spotlight-panel { background: color-mix(in srgb, var(--palette-1) 92%, transparent); border-radius: 14px; box-shadow: 0 24px 50px rgba(0, 0, 0, .3); max-height: 70vh; max-width: 420px; overflow-y: auto; padding: 18px; width: 100%; }
 .spotlight-panel header { align-items: center; color: var(--foreground); display: flex; font-size: 13px; justify-content: space-between; margin-bottom: 12px; }
@@ -224,29 +247,21 @@ a { color: inherit; text-decoration: none; }
 .spotlight-panel li button:hover { background: color-mix(in srgb, var(--palette-3) 16%, transparent); }
 .spotlight-cover { background-position: center; background-size: cover; border-radius: 6px; flex: 0 0 auto; height: 40px; width: 40px; }
 .spotlight-panel small { color: var(--foreground); display: block; font-size: 11px; margin-top: 2px; }
-.collection-why-wrap { height: 48px; margin: 18px 0 0; position: relative; }
-.collection-why { color: var(--palette-3); font-family: Georgia, serif; font-size: 17px; height: 48px; line-height: 1.4; margin: 0; overflow: hidden; }
-.collection-note-scroll { display: block; }
-.collection-why.expanded { background: var(--palette-1); border: 0; border-radius: 10px; box-shadow: 0 14px 30px rgba(0, 0, 0, .18); height: 180px; left: 0; overflow: visible; padding: 0; position: absolute; right: 0; top: 0; z-index: 4; }
-.collection-why.expanded .collection-note-scroll { height: 100%; overflow-y: auto; padding: 10px 32px; position: relative; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; z-index: 1; }
-.collection-why.expanded .collection-note-scroll::-webkit-scrollbar { width: 6px; }
-.collection-why.expanded .collection-note-scroll::-webkit-scrollbar-track { background: transparent; }
-.collection-why.expanded .collection-note-scroll::-webkit-scrollbar-thumb { background: var(--palette-3); border-radius: 999px; }
-.collection-why.expanded::-webkit-scrollbar { width: 6px; }
-.collection-why.expanded::-webkit-scrollbar-track { background: transparent; }
-.collection-why.expanded::-webkit-scrollbar-thumb { background: var(--palette-3); border-radius: 999px; }
 .collection-note-close { align-items: center; background: none; border: 0; color: var(--palette-3); cursor: pointer; display: flex; height: 20px; justify-content: center; padding: 0; position: absolute; right: 16px; top: 6px; width: 20px; z-index: 5; }
 .collection-note-close:hover { background: var(--palette-3); border-radius: 50%; color: var(--palette-1); }
 .collection-note-close .search-clear-glyph { height: 12px; width: 12px; }
 .collection-note-close .search-clear-glyph::before, .collection-note-close .search-clear-glyph::after { height: 1.5px; top: 5px; width: 12px; }
-.collection-note-toggle { background: none; border: 0; color: var(--foreground); cursor: pointer; font-family: var(--font-geist-sans), sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .08em; line-height: 1.4; margin-left: 10px; padding: 0; position: relative; text-decoration: none; top: -.5px; vertical-align: baseline; }
-.collection-controls { align-items: center; border-top: 1px solid var(--line); color: var(--palette-3); display: flex; font-size: 11px; height: 42px; justify-content: center; margin-top: 24px; padding-top: 14px; position: relative; z-index: 2; }
+.collection-controls { align-items: center; border-top: 0; color: var(--palette-3); display: flex; font-size: 11px; height: 42px; justify-content: center; margin-top: 12px; padding-top: 14px; position: relative; z-index: 2; }
+@media (max-width: 640px) { .collection-description, .collection-description.expanded { height: 176px; max-height: 176px; } .collection-description .album-description { max-height: 176px; } .home-description-wrap.expanded.collection-description { height: 176px; } .collection-controls { margin-top: 4px; } }
 .collection-controls span, .collection-controls button { text-shadow: 0 0 7px var(--palette-1), 0 0 7px var(--palette-1); }
 .collection-controls button { background: none; border: 0; color: var(--foreground); cursor: pointer; font-size: 22px; padding: 0 6px; }
 .collection-controls button:first-child { left: 0; position: absolute; }
 .collection-controls button:last-child { position: absolute; right: 0; }
 .collection-controls button:disabled { cursor: default; opacity: 0; visibility: hidden; }
 .collection-controls button:hover { color: var(--palette-3); }
+.album-runtime-inline { color: var(--palette-3); font-size: 11px; letter-spacing: .06em; text-shadow: 0 0 7px var(--palette-1), 0 0 7px var(--palette-1); white-space: nowrap; }
+.collection-meta .album-runtime-inline { margin-left: 14px; }
+@media (max-width: 640px) { .album-line { justify-content: center; } .album-artist-year { white-space: normal; } }
 .archive-summary { border-top: 1px solid var(--line); display: flex; gap: 18px; height: 48px; margin-top: 18px; padding-top: 14px; }
 .archive-summary strong { color: var(--foreground); font-size: 13px; }
 .archive-summary span { color: var(--muted); font-size: 12px; }
@@ -260,57 +275,25 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 640px) { .album-stage { padding-left: 18px; padding-right: 18px; } .day-heading { line-height: 1.5; } .album-view { display: flex; flex-direction: column; gap: 0; } .album-cover-link { justify-self: auto; width: min(84vw, 52vh, 390px); } .album-info { align-self: auto; margin-top: clamp(16px, 3vh, 30px); max-width: 100%; text-align: center; } .album-kicker { margin: 0 0 12px; position: static; text-align: center; transform: none; white-space: normal; } .album-details { max-width: 100%; text-align: center; } .review-layout { align-items: center; } .album-description { margin-bottom: 12px; } .inline-review-form { grid-template-columns: 1fr; max-width: 360px; width: 100%; } .rating-rail { grid-row: auto; } .star-rating { justify-content: center; } .inline-review-message { grid-column: auto; grid-row: auto; } }
 @media (max-width: 640px) { .collection-page { padding-left: 18px; padding-right: 18px; } .collection-header span { display: none; } .collection-browser { display: flex; flex-direction: column; gap: 30px; margin-top: 8vh; } .collection-cover { width: min(84vw, 52vh, 390px); } .collection-cover-link { justify-self: auto; } .collection-details { text-align: center; } .collection-controls { gap: 12px; } }
 @media (max-width: 640px) { .add-page .album-search-row { grid-template-columns: 1fr; } .add-page .selected-album { margin-top: 10px; max-width: 100%; } }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #171a25;
-    --foreground: #f3e9df;
-    --muted: #c0b2b0;
-    --line: rgba(243, 233, 223, .24);
-    --accent: #fffaf0;
-    --palette-1: #38485b;
-    --palette-2: #2d4960;
-    --palette-3: #713146;
-  }
 
-  body {
-    background: linear-gradient(135deg, var(--palette-1), var(--palette-2));
-  }
-
-  .add-page {
-    --background: #d6b4a5;
-    --palette-1: #f1e5d7;
-    --palette-2: #d6b4a5;
-    --palette-3: #713d50;
-    --foreground: #32232c;
-    --muted: #705d60;
-    --line: rgba(50, 35, 44, .23);
-    --accent: #fff8ee;
-    background: linear-gradient(135deg, #f1e5d7, #d6b4a5 52%, #b77b78);
-  }
-
-  .album-stage::before, .collection-page::before, .add-page::before {
-     background: linear-gradient(to bottom, color-mix(in srgb, var(--palette-1) 30%, transparent) 0 50%, color-mix(in srgb, var(--palette-2) 24%, transparent) 50% 100%);
-    background-size: 100% 420px;
-    background-repeat: repeat-y;
-  }
-
-  .album-stage::after, .collection-page::after, .add-page::after {
-     background: linear-gradient(to bottom, transparent 0 20px, color-mix(in srgb, var(--palette-3) 30%, transparent) 20px 22px, transparent 22px 85px, color-mix(in srgb, var(--palette-3) 30%, transparent) 85px 89px, transparent 89px 150px, color-mix(in srgb, var(--palette-3) 30%, transparent) 150px 152px, transparent 152px 170px);
-    background-size: 100% 170px;
-    background-repeat: repeat-y;
-  }
-  .album-cover {
-    border-color: rgba(255, 250, 240, .86);
-    box-shadow: 0 26px 70px rgba(4, 7, 15, .5);
-  }
-
-  .spotify-badge {
-    background: rgba(10, 16, 28, .84);
-    color: #fffaf0;
-  }
+/* The Add page keeps its own light palette with dark text. */
+.add-page {
+  --background: #d6b4a5;
+  --palette-1: #f1e5d7;
+  --palette-2: #d6b4a5;
+  --palette-3: #713d50;
+  --foreground: #32232c;
+  --muted: #705d60;
+  --line: rgba(50, 35, 44, .23);
+  --accent: #fff8ee;
+  background: linear-gradient(135deg, #f1e5d7, #d6b4a5 52%, #b77b78);
 }
+.album-cover, .collection-cover { border-color: rgba(255, 250, 240, .86); box-shadow: 0 26px 70px rgba(4, 7, 15, .5); }
+.spotify-badge { background: rgba(10, 16, 28, .84); color: #fffaf0; }
 
 /* Matching strips of the middle band along the top and bottom window edges. */
 .album-stage::before { --band-a: color-mix(in srgb, var(--palette-1) 30%, transparent); --band-b: color-mix(in srgb, var(--palette-2) 24%, transparent); --edge-strip-top: 20px; --edge-strip-bottom: 20px; background: linear-gradient(to bottom, var(--band-b) 0 var(--edge-strip-top), var(--band-a) var(--edge-strip-top) 210px, var(--band-b) 210px 420px, var(--band-a) 420px max(420px, calc(100% - var(--edge-strip-bottom))), var(--band-b) max(420px, calc(100% - var(--edge-strip-bottom))) 100%) no-repeat; }
 /* Bottom stripes mirror the top ones so the bottom strip meets a stripe like the top does. */
 .album-stage::after { --stripe: color-mix(in srgb, var(--palette-3) 30%, transparent); --stripes: transparent 0 20px, var(--stripe) 20px 22px, transparent 22px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px; background: linear-gradient(to bottom, var(--stripes)) top / 100% 50% no-repeat, linear-gradient(to top, transparent 0 20px, var(--stripe) 20px 24px, transparent 24px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px) bottom / 100% 50% no-repeat; }
+.collection-page::before { --band-a: color-mix(in srgb, var(--palette-1) 30%, transparent); --band-b: color-mix(in srgb, var(--palette-2) 24%, transparent); --edge-strip-top: 20px; --edge-strip-bottom: 20px; background: linear-gradient(to bottom, var(--band-b) 0 var(--edge-strip-top), var(--band-a) var(--edge-strip-top) 210px, var(--band-b) 210px 420px, var(--band-a) 420px max(420px, calc(100% - var(--edge-strip-bottom))), var(--band-b) max(420px, calc(100% - var(--edge-strip-bottom))) 100%) no-repeat; }
+.collection-page::after { --stripe: color-mix(in srgb, var(--palette-3) 30%, transparent); --stripes: transparent 0 20px, var(--stripe) 20px 22px, transparent 22px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px; background: linear-gradient(to bottom, var(--stripes)) top / 100% 50% no-repeat, linear-gradient(to top, transparent 0 20px, var(--stripe) 20px 24px, transparent 24px 85px, var(--stripe) 85px 89px, transparent 89px 150px, var(--stripe) 150px 152px, transparent 152px 190px, var(--stripe) 190px 192px, transparent 192px 255px, var(--stripe) 255px 259px, transparent 259px 320px, var(--stripe) 320px 322px, transparent 322px) bottom / 100% 50% no-repeat; }

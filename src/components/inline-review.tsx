@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 
-export function InlineReview({ compact = false }: { compact?: boolean }) {
+export function InlineReview({ albumId, compact = false }: { albumId?: number; compact?: boolean }) {
   const [score, setScore] = useState(0);
   const [hoverScore, setHoverScore] = useState(0);
   const [body, setBody] = useState("");
@@ -13,7 +13,7 @@ export function InlineReview({ compact = false }: { compact?: boolean }) {
     const response = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ score, body }),
+      body: JSON.stringify({ albumId, score, body }),
     });
     const result = await response.json();
     setMessage(response.ok ? "Review saved." : result.error ?? "Could not save your review.");

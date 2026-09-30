@@ -92,7 +92,11 @@ export default function AddAlbumPage() {
           <button type="submit" disabled={isSaving}>{isSaving ? "Adding..." : "Add album"}<span aria-hidden="true">→</span></button>
         </form>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {album && <p className="confirmation" role="status"><strong>{album.title}</strong> by {album.artist} was added.</p>}
+        {album && <div className="added-toast" role="status">
+          <p><strong>{album.title}</strong> by {album.artist} was added.</p>
+          <a href="/collection">See it in the collection <span aria-hidden="true">↗</span></a>
+          <button type="button" className="added-toast-close" onClick={() => setAlbum(null)} aria-label="Dismiss"><span className="search-clear-glyph" aria-hidden="true" /></button>
+        </div>}
         <nav className="stage-links simple-footer" aria-label="Add album navigation">
           <a href="/">Home <span aria-hidden="true">↗</span></a>
           <a href="/collection">Collection <span aria-hidden="true">↗</span></a>

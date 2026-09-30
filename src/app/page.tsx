@@ -4,9 +4,13 @@ import { DayScroller } from "@/components/day-scroller";
 import { ExpandableDescription } from "@/components/expandable-description";
 import { InlineReview } from "@/components/inline-review";
 import { getDatabase } from "@/lib/db";
+import { formatAlbumDuration } from "@/lib/duration";
+import { getSpotifyAlbum } from "@/lib/spotify";
 
 const albumCoverUrl = "https://i.scdn.co/image/ab67616d00001e02da7b326bd7ffa7b6b95b0660";
 const fallbackAlbum = {
+  id: null,
+  spotifyId: "75ol9OP8bJaRqzGimpFHDm",
   title: "In the Court of the Crimson King",
   artist: "King Crimson",
   releaseYear: 1969,
@@ -16,13 +20,13 @@ const fallbackAlbum = {
   whyAdded: "A first listen for the shared rotation.",
 };
 
-type HomeAlbum = typeof fallbackAlbum;
+type HomeAlbum = Omit<typeof fallbackAlbum, "id"> & { id: number | null };
 
 function getTodaysAlbum(preview = false): HomeAlbum {
   const database = getDatabase();
   const today = new Date().toISOString().slice(0, 10);
   const existing = database.prepare(`
-    SELECT albums.title, albums.artist, albums.release_year AS releaseYear,
+    SELECT albums.id, albums.spotify_id AS spotifyId, albums.title, albums.artist, albums.release_year AS releaseYear,
       albums.cover_url AS coverUrl, albums.spotify_url AS spotifyUrl,
       users.username AS addedBy, albums.why_added AS whyAdded
     FROM daily_albums
@@ -44,7 +48,7 @@ function getTodaysAlbum(preview = false): HomeAlbum {
   `).get() as { userId: number } | undefined;
   const selectedAlbum = selectedUser
     ? database.prepare(`
-        SELECT albums.id, albums.title, albums.artist, albums.release_year AS releaseYear,
+        SELECT albums.id, albums.spotify_id AS spotifyId, albums.title, albums.artist, albums.release_year AS releaseYear,
           albums.cover_url AS coverUrl, albums.spotify_url AS spotifyUrl,
           users.username AS addedBy, albums.why_added AS whyAdded
         FROM albums
@@ -55,7 +59,7 @@ function getTodaysAlbum(preview = false): HomeAlbum {
         LIMIT 1
       `).get(selectedUser.userId) as HomeAlbum | undefined
     : database.prepare(`
-        SELECT albums.id, albums.title, albums.artist, albums.release_year AS releaseYear,
+        SELECT albums.id, albums.spotify_id AS spotifyId, albums.title, albums.artist, albums.release_year AS releaseYear,
           albums.cover_url AS coverUrl, albums.spotify_url AS spotifyUrl,
           users.username AS addedBy, albums.why_added AS whyAdded
         FROM albums
@@ -66,7 +70,7 @@ function getTodaysAlbum(preview = false): HomeAlbum {
       `).get() as HomeAlbum | undefined;
   if (!selectedAlbum) return existing ? { ...existing, coverUrl: existing.coverUrl || albumCoverUrl, spotifyUrl: existing.spotifyUrl || fallbackAlbum.spotifyUrl, addedBy: existing.addedBy || "Unknown", whyAdded: existing.whyAdded || "" } : fallbackAlbum;
 
-  if (!preview) database.prepare("INSERT INTO daily_albums (day, album_id) VALUES (?, ?)").run(today, (selectedAlbum as HomeAlbum & { id: number }).id);
+  if (!preview && selectedAlbum.id !== null) database.prepare("INSERT INTO daily_albums (day, album_id) VALUES (?, ?)").run(today, selectedAlbum.id);
   return { ...selectedAlbum, coverUrl: selectedAlbum.coverUrl || albumCoverUrl, spotifyUrl: selectedAlbum.spotifyUrl || fallbackAlbum.spotifyUrl, addedBy: selectedAlbum.addedBy || "Unknown", whyAdded: selectedAlbum.whyAdded || "" };
 }
 
@@ -75,6 +79,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const params = await searchParams;
   const preview = params.preview === "1" || (Array.isArray(params.preview) && params.preview.includes("1"));
   const album = getTodaysAlbum(preview);
+  const spotifyAlbum = album.spotifyId ? await getSpotifyAlbum(album.spotifyId).catch(() => undefined) : undefined;
+  const durationLabel = formatAlbumDuration(spotifyAlbum?.durationMs) ?? "— min";
   const dailyAlbumCount = Number((database.prepare("SELECT COUNT(*) AS count FROM daily_albums").get() as { count: number | bigint }).count);
 
   return (
@@ -92,11 +98,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <div className="album-info">
             <div className="album-details">
               <h2 className={album.title.length > 32 ? "long-title" : undefined} id="album-heading">{album.title}</h2>
-                <p className="album-line">{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</p>
+                <p className={`album-line${album.artist.length > 40 ? " long-artist" : ""}`}><span className="album-artist-year">{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</span><span className="album-runtime-inline" aria-label={spotifyAlbum?.durationMs ? `Album length ${durationLabel}` : "Album length unavailable"}>{durationLabel}</span></p>
                 <p className="submitted-by">Added by <strong>{album.addedBy}</strong></p>
-              <div className={`review-layout${album.whyAdded ? "" : " without-description"}`}>
-                  {album.whyAdded && <ExpandableDescription text={album.whyAdded} />}
-                <InlineReview compact={Boolean(album.whyAdded)} />
+                <div className={`review-layout${album.whyAdded ? "" : " without-description"}`}>
+                    {album.whyAdded && <ExpandableDescription text={album.whyAdded} className={album.whyAdded.length <= 50 ? "home-description-short" : undefined} />}
+                <InlineReview albumId={album.id ?? undefined} compact={Boolean(album.whyAdded)} />
               </div>
             </div>
           </div>

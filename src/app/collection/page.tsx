@@ -14,6 +14,7 @@ const firstAlbum: CollectionAlbum = {
   canDelete: false,
   averageRating: null,
   reviews: [],
+  durationMs: null,
   whyAdded: "A first listen for the shared rotation.",
 };
 
@@ -53,18 +54,33 @@ export default async function CollectionPage() {
     if (row.comment_body) review.comments.push({ author: row.comment_author, body: row.comment_body });
     reviewsByAlbum.set(row.album_id, reviews);
   }
-  async function refreshAlbums<T extends { spotify_id: string | null; artist: string; id: number }>(albums: T[]) {
-    return Promise.all(albums.map(async (album) => {
-    if (!album.spotify_id) return album;
-    const spotifyAlbum = await getSpotifyAlbum(album.spotify_id).catch(() => undefined);
-    if (!spotifyAlbum) return album;
-    const artist = spotifyAlbum.artists.map((item) => item.name).join(", ") || album.artist;
-    if (artist !== album.artist) database.prepare("UPDATE albums SET artist = ? WHERE id = ?").run(artist, album.id);
-    return { ...album, artist };
-    }));
+  async function refreshAlbums<T extends { spotify_id: string | null; spotify_url: string | null; artist: string; id: number }>(albums: T[]) {
+    const refreshedAlbums: Array<T & { duration_ms: number | null }> = [];
+    for (let start = 0; start < albums.length; start += 3) {
+      const batch = await Promise.all(albums.slice(start, start + 3).map(async (album) => {
+        let spotifyId = album.spotify_id;
+        if (!spotifyId && album.spotify_url) {
+          try {
+            const path = new URL(album.spotify_url).pathname.split("/").filter(Boolean);
+            const albumPathIndex = path.indexOf("album");
+            spotifyId = albumPathIndex >= 0 ? path[albumPathIndex + 1] ?? null : null;
+          } catch {
+            spotifyId = null;
+          }
+        }
+        if (!spotifyId) return { ...album, duration_ms: null };
+        const spotifyAlbum = await getSpotifyAlbum(spotifyId).catch(() => undefined);
+        if (!spotifyAlbum) return { ...album, duration_ms: null };
+        const artist = spotifyAlbum.artists.map((item) => item.name).join(", ") || album.artist;
+        if (artist !== album.artist) database.prepare("UPDATE albums SET artist = ? WHERE id = ?").run(artist, album.id);
+        return { ...album, artist, duration_ms: spotifyAlbum.durationMs ?? null };
+      }));
+      refreshedAlbums.push(...batch);
+      }
+    return refreshedAlbums;
   }
   const [refreshedUnplayed, refreshedPlayed] = await Promise.all([refreshAlbums(unplayedAlbums), refreshAlbums(playedAlbums)]);
-  const mapAlbum = (album: (typeof unplayedAlbums)[number] | (typeof playedAlbums)[number]): CollectionAlbum => ({ id: album.id, title: album.title, artist: album.artist, releaseYear: album.release_year, coverUrl: album.cover_url ?? firstAlbum.coverUrl, spotifyUrl: album.spotify_url ?? firstAlbum.spotifyUrl, addedBy: album.added_by_name, canDelete: album.added_by === user?.id, whyAdded: album.why_added ?? "", averageRating: "average_rating" in album ? album.average_rating : null, reviews: reviewsByAlbum.get(album.id) ?? [] });
+  const mapAlbum = (album: (typeof refreshedUnplayed)[number] | (typeof refreshedPlayed)[number]): CollectionAlbum => ({ id: album.id, title: album.title, artist: album.artist, releaseYear: album.release_year, coverUrl: album.cover_url ?? firstAlbum.coverUrl, spotifyUrl: album.spotify_url ?? firstAlbum.spotifyUrl, addedBy: album.added_by_name, canDelete: album.added_by === user?.id, whyAdded: album.why_added ?? "", averageRating: "average_rating" in album ? album.average_rating : null, reviews: reviewsByAlbum.get(album.id) ?? [], durationMs: album.duration_ms });
   const collection: CollectionAlbum[] = refreshedUnplayed.length ? refreshedUnplayed.map(mapAlbum) : [firstAlbum];
   const archive: CollectionAlbum[] = refreshedPlayed.map(mapAlbum);
 
