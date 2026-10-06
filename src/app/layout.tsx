@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { UserCorner } from "@/components/user-corner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,10 +18,10 @@ export const metadata: Metadata = {
   description: "One shared album, every day.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full"><UserCorner />{children}</body>
     </html>
   );
 }

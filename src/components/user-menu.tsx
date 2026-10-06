@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+export function UserMenu({ username, avatarUrl }: { username?: string; avatarUrl?: string }) {
+  const router = useRouter();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const profileHref = username ? `/profile/${encodeURIComponent(username)}` : "/login";
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  async function signOut() {
+    setError("");
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) {
+      setError("Could not sign out. Try again.");
+      return;
+    }
+    setOpen(false);
+    router.replace("/login");
+    router.refresh();
+  }
+
+  return (
+    <div className="user-corner" ref={menuRef}>
+      <button className="user-corner-trigger" type="button" aria-expanded={open} aria-controls="user-account-menu" onClick={() => setOpen((current) => !current)}>
+        {username && <span className={`user-corner-avatar${avatarUrl ? " has-image" : ""}`} aria-hidden="true" style={avatarUrl ? { backgroundImage: `url(${avatarUrl})` } : undefined}>{!avatarUrl && username.slice(0, 1).toUpperCase()}</span>}
+        <span className="user-corner-name">{username ?? "Sign in"}</span>
+      </button>
+      {open && <nav className="user-corner-menu" id="user-account-menu" aria-label="Account menu">
+        {username ? <>
+          <Link href={profileHref} onClick={() => setOpen(false)}>Profile</Link>
+          <Link href={`${profileHref}#collections`} onClick={() => setOpen(false)}>My collections</Link>
+          <button type="button" onClick={signOut}>Sign out</button>
+        </> : <>
+          <Link href="/login" onClick={() => setOpen(false)}>Sign in / Create account</Link>
+          <Link href="/api/auth/google" onClick={() => setOpen(false)}>Continue with Google</Link>
+          <Link href="/api/auth/spotify" onClick={() => setOpen(false)}>Continue with Spotify</Link>
+        </>}
+        {error && <p role="alert">{error}</p>}
+      </nav>}
+    </div>
+  );
+}

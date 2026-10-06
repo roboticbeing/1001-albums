@@ -1,45 +1,46 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 type DayScrollerProps = {
-  dayCount: number;
+  dates: string[];
+  archiveUrl: string;
 };
 
-function createDays(dayCount: number) {
-  return Array.from({ length: dayCount }, (_, index) => {
-  const date = new Date(2026, 8, 29 - index);
+function createDays(dates: string[]) {
+  return [...dates].reverse().map((date, index) => {
+  const parsedDate = new Date(`${date}T00:00:00Z`);
   return {
-    day: `Day ${String(index + 1).padStart(3, "0")}`,
-    date: date.toISOString().slice(0, 10),
-    label: date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
-    heading: date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+    day: `Day ${String(dates.length - index).padStart(3, "0")}`,
+    date,
+    label: new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(parsedDate),
+    heading: new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(parsedDate),
   };
   });
 }
 
-export function DayScroller({ dayCount }: DayScrollerProps) {
-  const days = createDays(Math.max(1, dayCount));
-  const [selectedDay, setSelectedDay] = useState(days[0]);
+export function DayScroller({ dates, archiveUrl }: DayScrollerProps) {
+  const days = createDays(dates);
+  const currentDay = days[0];
   const [isOpen, setIsOpen] = useState(false);
 
-  if (days.length === 1) {
-    return <h1 className="day-heading">{selectedDay.day} <span>{selectedDay.heading}</span></h1>;
-  }
+  if (!currentDay) return <h1 className="day-heading">Day 001</h1>;
+  if (days.length === 1) return <h1 className="day-heading"><Link className="day-trigger" href={`${archiveUrl}?day=${currentDay.date}`}><strong>{currentDay.day}</strong><span>{currentDay.heading}</span></Link></h1>;
 
   return (
     <div className={`day-picker${isOpen ? " open" : ""}`} onMouseEnter={() => setIsOpen(true)} onMouseLeave={() => setIsOpen(false)}>
       <h1 className="day-heading">
-        <button className="day-trigger" type="button" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen} aria-haspopup="listbox">
-          <strong>{selectedDay.day}</strong>
-          <span>{selectedDay.heading}</span>
+        <button className="day-trigger" type="button" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen}>
+          <strong>{currentDay.day}</strong>
+          <span>{currentDay.heading}</span>
         </button>
       </h1>
-      <div className="day-menu" aria-label="Choose a day" role="listbox">
-        {days.map((day) => <button key={day.date} type="button" className={day.date === selectedDay.date ? "day-option selected" : "day-option"} onClick={() => { setSelectedDay(day); setIsOpen(false); }} aria-selected={day.date === selectedDay.date} role="option">
+      <nav className="day-menu" aria-label="Archive by listening day">
+        {days.map((day) => <Link key={day.date} className={day.date === currentDay.date ? "day-option selected" : "day-option"} href={`${archiveUrl}?day=${day.date}`} aria-current={day.date === currentDay.date ? "date" : undefined}>
           <strong>{day.day}</strong><span>{day.label}</span>
-        </button>)}
-      </div>
+        </Link>)}
+      </nav>
     </div>
   );
 }

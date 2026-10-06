@@ -33,4 +33,26 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Check out [the Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Provider sign-in setup
+
+Username and password sign-in remain available. Spotify and Google each create an account on first sign-in and reuse it on later sign-ins; provider accounts are not merged by email.
+
+Add the client IDs and secrets to `.env.local` (keep secret values out of source control):
+
+```env
+AUTH_BASE_URL=http://localhost:3000
+SPOTIFY_AUTH_BASE_URL=http://127.0.0.1:3000
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=
+```
+
+Register these authorized redirect URIs in the provider consoles:
+
+- Google: `http://localhost:3000/api/auth/google/callback`
+- Spotify: `http://127.0.0.1:3000/api/auth/spotify/callback`
+
+For deployment, set both `AUTH_BASE_URL` and `SPOTIFY_AUTH_BASE_URL` to the public site origin and register the matching production redirect URIs.
