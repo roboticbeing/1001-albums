@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 
 export type DiaryEntry = {
   collectionId: number;
@@ -9,9 +7,12 @@ export type DiaryEntry = {
   itemId: number;
   title: string;
   creator: string;
+  coverUrl: string | null;
   day: string;
   status: "done" | "unfinished";
   reviewed: boolean;
+  rating: number | null;
+  review: string | null;
 };
 
 function mediaTypeLabel(mediaType: string) {
@@ -19,10 +20,7 @@ function mediaTypeLabel(mediaType: string) {
   return labels[mediaType] ?? mediaType.replaceAll("_", " ");
 }
 
-export function DiaryChecklist({ initialEntries, showDates = false, editable }: { initialEntries: DiaryEntry[]; showDates?: boolean; editable: boolean }) {
-  const [entries, setEntries] = useState(initialEntries);
-  const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
+export function DiaryChecklist({ entries, showDates = false }: { entries: DiaryEntry[]; showDates?: boolean }) {
   const months: Array<{ key: string; label: string; days: Array<[string, DiaryEntry[]]> }> = [];
 
   if (showDates) {
@@ -46,45 +44,22 @@ export function DiaryChecklist({ initialEntries, showDates = false, editable }: 
     }
   }
 
-  async function updateStatus(entry: DiaryEntry, isDone: boolean) {
-    const key = `${entry.collectionId}:${entry.day}:${entry.itemId}`;
-    const previousStatus = entry.status;
-    const status = isDone ? "done" : "unfinished";
-    setEntries((current) => current.map((item) => item.collectionId === entry.collectionId && item.day === entry.day && item.itemId === entry.itemId ? { ...item, status } : item));
-    setSavingKey(key);
-    setMessage("");
-    try {
-      const response = await fetch("/api/diary", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ collectionId: entry.collectionId, itemId: entry.itemId, day: entry.day, status }),
-      });
-      const result = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) {
-        setEntries((current) => current.map((item) => item.collectionId === entry.collectionId && item.day === entry.day && item.itemId === entry.itemId ? { ...item, status: previousStatus } : item));
-        setMessage(result?.error ?? "Could not update your diary.");
-      }
-    } catch {
-      setEntries((current) => current.map((item) => item.collectionId === entry.collectionId && item.day === entry.day && item.itemId === entry.itemId ? { ...item, status: previousStatus } : item));
-      setMessage("Could not update your diary.");
-    } finally {
-      setSavingKey(null);
-    }
-  }
-
   function renderEntry(entry: DiaryEntry) {
     const key = `${entry.collectionId}:${entry.day}:${entry.itemId}`;
+    const reviewText = entry.review?.replace(/^\d(?:\.5)?\/5\s*-?\s*/, "").trim();
     return <article className={`diary-entry${entry.status === "done" ? " is-done" : ""}`} key={key}>
+      {entry.coverUrl && <span className="diary-entry-cover" role="img" aria-label={`${entry.title} cover`} style={{ backgroundImage: `url(${entry.coverUrl})` }} />}
       <div className="diary-entry-copy">
-        <span>{entry.collectionName} · {mediaTypeLabel(entry.mediaType)}</span>
-        <strong>{entry.title}</strong>
-        {entry.creator && <small>by {entry.creator}</small>}
+        <div className="diary-entry-main">
+          <Link className="diary-entry-title" href={`/collections/${entry.collectionId}?day=${encodeURIComponent(entry.day)}`}><strong>{entry.title}</strong></Link>
+          <Link className="diary-entry-collection" href={`/collections/${entry.collectionId}?day=${encodeURIComponent(entry.day)}`}>{entry.collectionName}</Link>
+        </div>
+        <div className="diary-entry-info">
+          <span className="diary-entry-media-type">{mediaTypeLabel(entry.mediaType)}{entry.creator ? ` · ${entry.creator}` : ""}</span>
+          {entry.status === "done" && entry.rating !== null && <span className="diary-entry-rating" aria-label={`${entry.rating} out of 5 stars`}>★ {entry.rating.toFixed(1)}</span>}
+          {entry.status === "done" && reviewText && <span className="diary-entry-review">{reviewText}</span>}
+        </div>
       </div>
-      {editable && <label className="diary-entry-check">
-        <input type="checkbox" checked={entry.status === "done"} disabled={savingKey === key || !entry.reviewed} title={entry.reviewed ? undefined : "Review this item before marking it done."} onChange={(event) => void updateStatus(entry, event.currentTarget.checked)} />
-        <span>{entry.status === "done" ? "Done" : entry.reviewed ? "Unfinished" : "Review to complete"}</span>
-      </label>}
-      {!editable && <span className={`diary-entry-status${entry.status === "done" ? " is-done" : ""}`}>{entry.status === "done" ? "Done" : "Unfinished"}</span>}
     </article>;
   }
 
@@ -96,6 +71,5 @@ export function DiaryChecklist({ initialEntries, showDates = false, editable }: 
         <div className="diary-date-entries">{dayEntries.map(renderEntry)}</div>
       </div>)}
     </section>) : <div className="diary-day-entries">{entries.map(renderEntry)}</div>}
-    {message && <p className="diary-message" role="alert">{message}</p>}
   </div>;
 }

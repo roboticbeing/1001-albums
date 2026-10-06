@@ -47,9 +47,15 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionMessage, setDescriptionMessage] = useState("");
   const [savingDescription, setSavingDescription] = useState(false);
+  const [expandedReviewsFor, setExpandedReviewsFor] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const activeCollection = mode === "archive" ? archivedCollection : collection;
   const album = activeCollection[index] ?? activeCollection[0];
+  const areReviewsExpanded = album?.id !== null && album?.id !== undefined && expandedReviewsFor === album.id;
+  const archiveSummary = <div className={album?.whyAdded.trim() ? "archive-summary" : "archive-summary-inline"}>
+    <strong>{album?.averageRating == null ? "No ratings yet" : `${album.averageRating.toFixed(1)} / 5 average`}</strong>
+    {album?.reviews.length ? <button type="button" aria-expanded={areReviewsExpanded} aria-controls={`archive-reviews-${album.id}`} onClick={() => setExpandedReviewsFor(areReviewsExpanded ? null : album.id)}>{album.reviews.length} review{album.reviews.length === 1 ? "" : "s"}</button> : <span>0 reviews</span>}
+  </div>;
   const albumsByAuthor = spotlightAuthor ? [...collection, ...archivedCollection].filter((item) => item.addedBy === spotlightAuthor) : [];
   const albumsByArtist = spotlightArtist ? [...collection, ...archivedCollection].filter((item) => item.artist === spotlightArtist) : [];
   const allAlbums = [...collection, ...archivedCollection];
@@ -164,9 +170,9 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
 
   if (!album) return (
     <main className="collection-page collection-empty-page">
-      <header className="collection-header"><Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>{isOwner && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}</header>
+      <header className="collection-header"><Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>{isOwner && mediaType === "album" && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}</header>
       <p className="collection-empty">{collection.length || archivedCollection.length ? `No ${mediaType} is selected.` : `This ${mediaType} collection is empty.`}</p>
-      {canAddItems && <Link className="collection-action" href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType}</Link>}
+      {canAddItems && mediaType !== "book" && <Link className="collection-action" href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType}</Link>}
       <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home</Link>{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>
     </main>
   );
@@ -176,16 +182,17 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
     : null;
   return (
     <CoverPalette imageUrl={album.coverUrl}>
-      <main className="collection-page">
+      <main className={`collection-page${mode === "archive" ? " collection-page-archive" : ""}`}>
         <header className="collection-header">
           <Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>
-          {isOwner && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}
+          {isOwner && mediaType === "album" && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}
         </header>
         <section className="collection-browser" aria-live="polite">
           <div className="collection-cover-area">
-            <nav className="collection-modes" aria-label="Collection views">
+            <nav className={`collection-modes${mediaType === "book" ? " book-collection-modes" : ""}`} aria-label="Collection views">
               <button className={mode === "unchosen" ? "selected" : ""} type="button" onClick={() => selectMode("unchosen")}>{mediaType === "book" ? "To Read" : "To Listen"}</button>
               <button className={mode === "archive" ? "selected" : ""} type="button" onClick={() => selectMode("archive")}>Archive</button>
+              {mediaType === "book" && canAddItems && <Link className="collection-add-book-toggle" href={`/add?collectionId=${collectionId}&mediaType=book`} aria-label="Add book" title="Add book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></Link>}
               <div className={`collection-user-search${userSearchOpen ? " open" : ""}`}>
                 <button className="collection-search-toggle" type="button" onClick={() => setUserSearchOpen((open) => !open)} aria-label={userSearchOpen ? "Close user search" : "Search users"} title={userSearchOpen ? "Close user search" : "Search users"}><svg className="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></button>
                 {userSearchOpen && <div className="collection-search-dropdown">
@@ -209,8 +216,10 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
           <div className={`collection-details${album.whyAdded.trim().length <= 50 ? " short-description" : ""}`}>
             <h2 className={album.title.length > 32 ? "long-title" : undefined}>{album.title}</h2>
             <p className="collection-meta"><span className={`album-artist-year${album.artist.length > 40 ? " long-artist" : ""}`}>{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</span>{mediaType === "album" && <span className="album-runtime-inline" aria-label={album.durationMs === null ? "Album length unavailable" : `Album length ${durationLabel}`}>{durationLabel}</span>}</p>
-            <p className="collection-added">Added by <button type="button" className="collection-added-name" onClick={() => selectUser(album.addedBy)}>{album.addedBy}</button></p>
-            {mode === "archive" && listenedDate && <p className="collection-listened">{mediaType === "book" ? "Read" : "Listened"} on {listenedDate}</p>}
+            <div className="collection-attribution">
+              <p className="collection-added">Added by <button type="button" className="collection-added-name" onClick={() => selectUser(album.addedBy)}>{album.addedBy}</button></p>
+              {mode === "archive" && listenedDate && <><span className="collection-attribution-divider" aria-hidden="true">-</span><p className="collection-listened">{mediaType === "book" ? "Read" : "Listened"} on {listenedDate}</p></>}
+            </div>
               {editingDescription ? <form className="collection-description-edit" onSubmit={saveDescription}>
                 <label htmlFor="collection-description-edit">Why did you pick this {mediaType}?</label>
                 <textarea id="collection-description-edit" value={descriptionDraft} maxLength={2000} onChange={(event) => setDescriptionDraft(event.target.value)} />
@@ -219,22 +228,22 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
                   <button className="collection-action" type="button" onClick={() => { setEditingDescription(false); setDescriptionMessage(""); }}>Cancel</button>
                 </div>
                 {descriptionMessage && <p className="collection-description-message" role="status">{descriptionMessage}</p>}
-              </form> : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={240} className={`collection-description${mode === "archive" ? ` collection-description-rated${album.whyAdded.trim().length <= 50 ? " collection-description-short" : ""}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && <div className="archive-summary"><strong>{album.averageRating === null ? "No ratings yet" : `${album.averageRating.toFixed(1)} / 5 average`}</strong><span>{album.reviews.length} review{album.reviews.length === 1 ? "" : "s"}</span></div>} />}
+              </form> : mode === "archive" && !album.whyAdded.trim() ? archiveSummary : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={240} className={`collection-description${mode === "archive" ? ` collection-description-rated${album.whyAdded.trim().length <= 50 ? " collection-description-short" : ""}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && archiveSummary} />}
               {mode === "archive" && canReview && album.id !== null && <InlineReview albumId={album.id} collectionId={collectionId} compact />}
               <div className="collection-actions">
-                {album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : "Add description"}</button>}
-                {canAddItems && <Link className="collection-action" href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType}</Link>}
-                {isOwner && visibility === "group" && <InviteCollectionMemberForm collectionId={collectionId} />}
+                {mediaType === "album" && album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : "Add description"}</button>}
+                {canAddItems && mediaType !== "book" && <Link className="collection-action" href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType}</Link>}
+                {mediaType === "album" && isOwner && visibility === "group" && <InviteCollectionMemberForm collectionId={collectionId} />}
               </div>
             <div className="collection-controls">
-              <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label="Previous album">←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label="Next album">→</button>
+              <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={`Previous ${mediaType}`}>←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label={`Next ${mediaType}`}>→</button>
             </div>
             <p className="collection-count">{String(index + 1).padStart(2, "0")} / {String(activeCollection.length).padStart(2, "0")}</p>
-            {album.canDelete && <button className="collection-delete" type="button" onClick={deleteAlbum}>Delete album</button>}
-            {mode === "archive" && <div className="archive-reviews">{album.reviews.map((review, reviewIndex) => <article key={`${review.author}-${reviewIndex}`}><strong>{review.author}</strong><p>{review.body}</p>{review.comments.map((comment, commentIndex) => <small key={`${comment.author}-${commentIndex}`}>{comment.author}: {comment.body}</small>)}</article>)}</div>}
+            {album.canDelete && mediaType !== "book" && <button className="collection-delete" type="button" onClick={deleteAlbum}>Delete album</button>}
+            {mode === "archive" && areReviewsExpanded && <div className="archive-reviews" id={`archive-reviews-${album.id}`}>{album.reviews.map((review, reviewIndex) => <article key={`${review.author}-${reviewIndex}`}><strong>{review.author}</strong><p>{review.body}</p>{review.comments.map((comment, commentIndex) => <small key={`${comment.author}-${commentIndex}`}>{comment.author}: {comment.body}</small>)}</article>)}</div>}
           </div>
         </section>
-        <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home <span aria-hidden="true">↗</span></Link>{canAddItems && <Link href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType} <span aria-hidden="true">+</span></Link>}{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>
+        <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home <span aria-hidden="true">↗</span></Link>{canAddItems && mediaType !== "book" && <Link href={`/add?collectionId=${collectionId}&mediaType=${mediaType}`}>Add {mediaType} <span aria-hidden="true">+</span></Link>}{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>
         {(spotlightAuthor || spotlightArtist) && <div className="spotlight-overlay" role="dialog" aria-label={spotlightAuthor ? `${mediaType === "book" ? "Books" : "Albums"} added by ${spotlightAuthor}` : `${mediaType === "book" ? "Books" : "Albums"} by ${spotlightArtist}`}>
           <div className="spotlight-panel">
             <header><strong>{spotlightAuthor ?? spotlightArtist}</strong>{spotlightAuthor ? " added " : " has "}{spotlightAuthor ? albumsByAuthor.length : albumsByArtist.length} album{(spotlightAuthor ? albumsByAuthor.length : albumsByArtist.length) === 1 ? "" : "s"}{spotlightAuthor && <Link href={`/profile/${encodeURIComponent(spotlightAuthor)}`}>Profile</Link>}<button type="button" className="spotlight-close" onClick={() => { setSpotlightAuthor(null); setSpotlightArtist(null); }} aria-label="Close">×</button></header>

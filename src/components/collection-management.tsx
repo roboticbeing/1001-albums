@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 export function CollectionManagement({ collectionId, initialName, initialVisibility }: { collectionId: number; initialName: string; initialVisibility: string }) {
   const router = useRouter();
-  const [isEditing, setIsEditing] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [name, setName] = useState(initialName);
   const [visibility, setVisibility] = useState(initialVisibility);
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
       setError(result?.error ?? "Could not update the collection.");
       return;
     }
-    setIsEditing(false);
+    if (detailsRef.current) detailsRef.current.open = false;
     router.refresh();
   }
 
@@ -39,31 +39,44 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
     setIsSaving(false);
     if (!response.ok) {
       setError(result?.error ?? "Could not delete the collection.");
+      if (detailsRef.current) detailsRef.current.open = true;
       return;
     }
     router.refresh();
   }
 
-  return <details className="collection-management">
-    <summary>Manage</summary>
-    <div className="collection-management-panel">
-      <div className="collection-management-actions">
-        <button type="button" onClick={() => { setIsEditing((editing) => !editing); setError(""); }}>{isEditing ? "Cancel edit" : "Edit"}</button>
-        <button type="button" className="collection-management-delete" disabled={isSaving} onClick={() => void remove()}>Delete</button>
+  function cancelEditing() {
+    setName(initialName);
+    setVisibility(initialVisibility);
+    setError("");
+    if (detailsRef.current) detailsRef.current.open = false;
+  }
+
+  return <div className="collection-management-controls">
+    <details className="collection-management" ref={detailsRef}>
+      <summary aria-label="Edit collection" title="Edit collection">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+      </summary>
+      <div className="collection-management-panel">
+        <form className="collection-management-form" onSubmit={save}>
+          <label htmlFor={`collection-name-${collectionId}`}>Name</label>
+          <input id={`collection-name-${collectionId}`} value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required />
+          <label htmlFor={`collection-visibility-${collectionId}`}>Visibility</label>
+          <select id={`collection-visibility-${collectionId}`} value={visibility} onChange={(event) => setVisibility(event.target.value)}>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+            <option value="group">Group</option>
+          </select>
+          {error && <p role="alert">{error}</p>}
+          <div className="collection-management-actions">
+            <button type="button" onClick={cancelEditing}>Cancel</button>
+            <button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : "Save"}</button>
+          </div>
+        </form>
       </div>
-      {isEditing && <form className="collection-management-form" onSubmit={save}>
-        <label htmlFor={`collection-name-${collectionId}`}>Name</label>
-        <input id={`collection-name-${collectionId}`} value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required />
-        <label htmlFor={`collection-visibility-${collectionId}`}>Visibility</label>
-        <select id={`collection-visibility-${collectionId}`} value={visibility} onChange={(event) => setVisibility(event.target.value)}>
-          <option value="public">Public</option>
-          <option value="private">Private</option>
-          <option value="group">Group</option>
-        </select>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : "Save changes"}</button>
-      </form>}
-      {!isEditing && error && <p role="alert">{error}</p>}
-    </div>
-  </details>;
+    </details>
+    <button className="collection-delete-icon" type="button" aria-label="Delete collection" title="Delete collection" disabled={isSaving} onClick={() => void remove()}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  </div>;
 }

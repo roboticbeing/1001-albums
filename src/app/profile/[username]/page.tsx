@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { ensureCollectionDailyItems } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
 
-type TodayCollectionItem = { collection_id: number; collection_name: string; media_type: string; item_id: number; title: string; creator: string; reviewed: number };
+type TodayCollectionItem = { collection_id: number; collection_name: string; media_type: string; item_id: number; title: string; creator: string; cover_url: string | null; reviewed: number; rating: number | null; review: string | null };
 
 export default async function UserProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -23,7 +23,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
       profile_members.role AS profile_role, viewer_members.role AS viewer_role,
       users.username AS owner_username, COALESCE(users.username, 'Shared') AS owner_name,
       (SELECT COUNT(*) FROM collection_items WHERE collection_items.collection_id = collections.id) AS item_count,
-      (SELECT CASE WHEN cover_content_type IS NOT NULL THEN '/api/collections/' || collection_items.collection_id || '/items/' || collection_items.id || '/cover' ELSE cover_url END
+      (SELECT CASE WHEN cover_content_type IS NOT NULL OR (collections.media_type = 'book' AND cover_url IS NOT NULL) THEN '/api/collections/' || collection_items.collection_id || '/items/' || collection_items.id || '/cover' ELSE cover_url END
        FROM collection_items WHERE collection_items.collection_id = collections.id AND (cover_content_type IS NOT NULL OR cover_url IS NOT NULL) ORDER BY created_at DESC, id DESC LIMIT 1) AS latest_cover
     FROM collections
     LEFT JOIN users ON users.id = collections.owner_id
@@ -41,18 +41,16 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
   const todayPicks = collections.length ? database.prepare(`
     SELECT collection_daily_items.collection_id, collections.name AS collection_name, collections.media_type,
       collection_items.id AS item_id, collection_items.title, collection_items.creator,
-      EXISTS (SELECT 1 FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?) AS reviewed
+      CASE WHEN collection_items.cover_content_type IS NOT NULL OR (collections.media_type = 'book' AND collection_items.cover_url IS NOT NULL) THEN '/api/collections/' || collection_items.collection_id || '/items/' || collection_items.id || '/cover' ELSE collection_items.cover_url END AS cover_url,
+      EXISTS (SELECT 1 FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?) AS reviewed,
+      (SELECT score FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?) AS rating,
+      (SELECT body FROM collection_reviews WHERE collection_reviews.item_id = collection_items.id AND collection_reviews.user_id = ?) AS review
     FROM collection_daily_items
     JOIN collections ON collections.id = collection_daily_items.collection_id
     JOIN collection_items ON collection_items.id = collection_daily_items.item_id
     WHERE collection_daily_items.day = ? AND collection_daily_items.collection_id IN (${collections.map(() => "?").join(", ")})
     ORDER BY collections.name COLLATE NOCASE
-  `).all(profile.id, today, ...collections.map((collection) => collection.id)) as TodayCollectionItem[] : [];
-  const todayStatuses = isOwnProfile && collections.length ? database.prepare(`
-    SELECT collection_id, item_id, status FROM collection_diary_status
-    WHERE user_id = ? AND day = ? AND collection_id IN (${collections.map(() => "?").join(", ")})
-  `).all(profile.id, today, ...collections.map((collection) => collection.id)) as Array<{ collection_id: number; item_id: number; status: "done" | "unfinished" }> : [];
-  const todayStatusByItem = new Map(todayStatuses.map((entry) => [`${entry.collection_id}:${entry.item_id}`, entry.status]));
+  `).all(profile.id, profile.id, profile.id, today, ...collections.map((collection) => collection.id)) as TodayCollectionItem[] : [];
   const todayDiaryEntries: DiaryEntry[] = todayPicks.map((pick) => ({
     collectionId: pick.collection_id,
     collectionName: pick.collection_name,
@@ -60,33 +58,40 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
     itemId: pick.item_id,
     title: pick.title,
     creator: pick.creator,
+    coverUrl: pick.cover_url,
     day: today,
-    status: pick.reviewed && todayStatusByItem.get(`${pick.collection_id}:${pick.item_id}`) === "done" ? "done" : "unfinished",
+    status: pick.reviewed ? "done" : "unfinished",
     reviewed: Boolean(pick.reviewed),
+    rating: pick.rating,
+    review: pick.review,
   }));
 
   return (
     <CoverPalette imageUrl={avatarUrl} listenForProfilePictureUpdates>
     <main className="simple-page profile-page">
-      <header className="simple-header"><Link href="/">Home</Link><span>Member profile</span></header>
+      <header className="simple-header"><Link href="/">Home</Link></header>
       <section className="profile-masthead">
         {isOwnProfile ? <ProfilePictureForm username={profile.username} hasPicture={Boolean(profile.avatar_content_type)} /> : <span className={`profile-avatar${profile.avatar_content_type ? " has-image" : ""}`} aria-hidden="true" style={profile.avatar_content_type ? { backgroundImage: `url(/api/users/${encodeURIComponent(profile.username)}/avatar)` } : undefined}>{!profile.avatar_content_type && profile.username.slice(0, 1).toUpperCase()}</span>}
         <div className="profile-identity">
           <h1>{profile.username}</h1>
           <p className="profile-summary">{collections.length} collection{collections.length === 1 ? "" : "s"}<span aria-hidden="true">·</span>{totalItems} title{totalItems === 1 ? "" : "s"}</p>
         </div>
-        {isOwnProfile && <span className="profile-owner-mark">Your profile</span>}
       </section>
       <section className="today-media" aria-labelledby="today-media-heading">
         <div className="today-media-heading-row">
           <h2 id="today-media-heading">What is {profile.username} into today?</h2>
           <Link href={`/diary/${encodeURIComponent(profile.username)}`}>Diary</Link>
         </div>
-        {todayPicks.length ? <DiaryChecklist initialEntries={todayDiaryEntries} editable={isOwnProfile} /> : <p className="today-media-empty">Nothing scheduled from active collections today.</p>}
+        {todayPicks.length ? <DiaryChecklist entries={todayDiaryEntries} /> : <p className="today-media-empty">Nothing scheduled from active collections today.</p>}
       </section>
-      <nav className="profile-tabs" aria-label="Profile sections"><a className="selected" href="#collections">Collections</a>{isOwnProfile && <a href="#create-collection">New collection</a>}</nav>
       <section className="profile-collections" id="collections">
-        <header className="profile-section-heading"><h2>Collections</h2><span>{collections.length}</span>{isOwnProfile && <Link className="profile-create-book-link" href="#create-collection">Create book collection</Link>}</header>
+        <header className="profile-section-heading">
+          <h2>Collections</h2><span>{collections.length}</span>
+          {isOwnProfile && <details className="profile-create" id="create-collection">
+            <summary>New collection <span aria-hidden="true">+</span></summary>
+            <CreateCollectionForm />
+          </details>}
+        </header>
       <ul className="collection-list" >
         {collections.map((collection) => {
           const isCollectionOwner = collection.owner_id === profile.id || collection.profile_role === "owner";
@@ -102,7 +107,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
                 <span className={`profile-visibility profile-visibility-${collection.visibility}`}>{collection.visibility}</span>
               </Link>
               {(isOwnProfile && isCollectionOwner || canAddBooks) && <div className="profile-collection-actions">
-                {canAddBooks && <Link className="collection-action" href={`/add?collectionId=${collection.id}&mediaType=book`}>Add books</Link>}
+                {canAddBooks && <Link className="profile-add-books" href={`/add?collectionId=${collection.id}&mediaType=book`} aria-label="Add books" title="Add books"><span aria-hidden="true" /></Link>}
                 {isOwnProfile && isCollectionOwner && <CollectionManagement collectionId={collection.id} initialName={collection.name} initialVisibility={collection.visibility} />}
               </div>}
             </div>
@@ -111,10 +116,6 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
       </ul>
       {collections.length === 0 && <p className="profile-empty">No collections to show yet.</p>}
       </section>
-      {isOwnProfile && <details className="profile-create" id="create-collection" open>
-        <summary>New collection <span aria-hidden="true">+</span></summary>
-        <CreateCollectionForm />
-      </details>}
       <nav className="stage-links simple-footer profile-footer" aria-label="Profile navigation"><Link href="/">Home</Link></nav>
     </main>
     </CoverPalette>

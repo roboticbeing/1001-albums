@@ -26,27 +26,24 @@ export default async function PublicDiaryPage({ params }: { params: Promise<{ us
   const entryRows = collections.length ? database.prepare(`
     SELECT collection_daily_items.collection_id AS collectionId, collections.name AS collectionName,
       collections.media_type AS mediaType, collection_items.id AS itemId, collection_items.title,
-      collection_items.creator, collection_daily_items.day,
-      collection_diary_status.status AS status,
-      EXISTS (SELECT 1 FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?) AS reviewed
+      collection_items.creator,
+      CASE WHEN collection_items.cover_content_type IS NOT NULL THEN '/api/collections/' || collection_items.collection_id || '/items/' || collection_items.id || '/cover' ELSE collection_items.cover_url END AS coverUrl,
+      collection_daily_items.day, 'done' AS status,
+      1 AS reviewed, collection_ratings.score AS rating, collection_reviews.body AS review
     FROM collection_daily_items
     JOIN collections ON collections.id = collection_daily_items.collection_id
     JOIN collection_items ON collection_items.id = collection_daily_items.item_id
-    LEFT JOIN collection_diary_status ON collection_diary_status.user_id = ?
-      AND collection_diary_status.collection_id = collection_daily_items.collection_id
-      AND collection_diary_status.day = collection_daily_items.day
-      AND collection_diary_status.item_id = collection_daily_items.item_id
+    JOIN collection_ratings ON collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?
+    LEFT JOIN collection_reviews ON collection_reviews.item_id = collection_items.id AND collection_reviews.user_id = ?
     WHERE collection_daily_items.collection_id IN (${collections.map(() => "?").join(", ")})
       AND collection_daily_items.day <= ?
-      AND collection_diary_status.status = 'done'
-      AND EXISTS (SELECT 1 FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?)
     ORDER BY collection_daily_items.day DESC, collections.name COLLATE NOCASE
-  `).all(profile.id, profile.id, ...collections.map((collection) => collection.id), today, profile.id) as DiaryEntry[] : [];
+  `).all(profile.id, profile.id, ...collections.map((collection) => collection.id), today) as DiaryEntry[] : [];
   const entries: DiaryEntry[] = entryRows.map((entry) => ({ ...entry }));
 
   return <main className="simple-page diary-page">
     <header className="simple-header"><Link href={`/profile/${encodeURIComponent(profile.username)}`}>Profile</Link><span>Diary</span></header>
     <div className="diary-title"><h1>{profile.username}&apos;s diary</h1><span>{entries.length.toLocaleString()}</span></div>
-    {entries.length ? <DiaryChecklist initialEntries={entries} showDates editable={false} /> : <p className="diary-empty">No completed items yet.</p>}
+    {entries.length ? <DiaryChecklist entries={entries} showDates /> : <p className="diary-empty">No completed items yet.</p>}
   </main>;
 }

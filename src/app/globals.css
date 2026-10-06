@@ -69,8 +69,7 @@ a { color: inherit; text-decoration: none; }
 /* Two lines sit between background stripes; the stripe below acts as the underline. */
 .album-details h2.long-title, .collection-details h2.long-title { display: -webkit-box; font-size: clamp(22px, 2.2vw, 28px); max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .album-details h2.long-title { margin: -14px auto 14px; }
-.collection-details h2.long-title { margin: -8px auto 14px; }
-@media (max-width: 640px) { .collection-details h2.long-title { margin-top: -19px; } }
+.collection-details h2.long-title { margin-top: -4px; }
 .album-line, .collection-meta { color: var(--foreground); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 400; margin: 0; }
 .album-line { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0 12px; }
 .album-line.long-artist { column-gap: 8px; }
@@ -243,8 +242,14 @@ a { color: inherit; text-decoration: none; }
 .collection-header span { color: var(--foreground); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .collection-cover-area { align-items: center; display: flex; flex-direction: column; gap: 24px; justify-self: end; transform: translateY(12px); }
 .collection-modes { align-items: center; display: flex; gap: 18px; justify-content: center; margin: 0; position: relative; transform: translateY(-12px); z-index: 3; }
+.collection-modes.book-collection-modes { transform: translateY(0); }
 .collection-modes button { background: none; border: 0; border-bottom: 1px solid transparent; color: var(--foreground); cursor: pointer; font: inherit; font-size: 12px; padding: 5px 2px; }
 .collection-modes button.selected, .collection-modes button:hover { border-color: var(--foreground); color: var(--foreground); }
+.collection-add-book-toggle { align-items: center; background: transparent; border: 0; color: var(--palette-3-readable, var(--palette-3)); display: inline-flex; flex: 0 0 30px; height: 30px; justify-content: center; transition: color 150ms ease; width: 30px; }
+.collection-add-book-toggle:hover, .collection-add-book-toggle:focus-visible { color: var(--foreground); }
+.collection-add-book-toggle:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
+.collection-add-book-toggle:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
+.collection-add-book-toggle svg { display: block; fill: none; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.7; width: 16px; }
 .collection-user-search { align-self: center; position: relative; }
 .collection-search-toggle { background: none; border: 0; color: var(--foreground); cursor: pointer; height: 24px; padding: 0; width: 24px; }
 .search-glyph { display: block; fill: none; height: 14px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 14px; }
@@ -278,9 +283,13 @@ a { color: inherit; text-decoration: none; }
 .collection-cover { aspect-ratio: 1; background-position: center; background-size: cover; border: 3px solid rgba(245, 238, 226, .82); border-radius: 22px; box-shadow: 0 26px 70px rgba(62, 25, 31, .28); display: block; width: min(42vw, 58vh, 500px); }
 .collection-details { align-self: start; margin-top: 37px; max-width: 560px; }
 .collection-details { position: relative; }
+.collection-page-archive .collection-controls { margin-top: 4px; padding-top: 8px; }
 .collection-count { color: var(--palette-3); font-size: 11px; letter-spacing: .15em; margin: 10px 0 0; text-align: center; }
-.collection-listened { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 8px 0 0; opacity: .68; text-transform: uppercase; }
+.collection-attribution { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0 9px; margin-top: 18px; }
+.collection-attribution-divider { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; line-height: 1; opacity: .7; }
+.collection-listened { color: var(--foreground); font-size: 11px; letter-spacing: .08em; margin: 0; opacity: .68; text-transform: uppercase; }
 .collection-added-name { background: none; border: 0; cursor: pointer; font: inherit; padding: 0; text-decoration: none; }
+.collection-details .collection-added { margin: 0; }
 .collection-added-name:hover { color: var(--palette-3); }
 .collection-actions { align-items: center; display: flex; gap: 18px; margin-top: 8px; min-height: 18px; }
 .collection-action { background: none; border: 0; color: var(--foreground); cursor: pointer; font: inherit; font-size: 11px; padding: 2px 0; text-decoration: underline; }
@@ -313,15 +322,23 @@ a { color: inherit; text-decoration: none; }
 .collection-controls button:last-child { position: absolute; right: 0; }
 .collection-controls button:disabled { cursor: default; opacity: 0; visibility: hidden; }
 .collection-controls button:hover { color: var(--palette-3-readable, var(--palette-3)); }
+.collection-add-inline { align-items: center; color: var(--palette-3-readable, var(--palette-3)); display: inline-flex; font-size: 10px; gap: 4px; white-space: nowrap; }
+.collection-add-inline:hover { color: var(--foreground); }
+.collection-add-inline svg { fill: none; height: 13px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; width: 13px; }
 .archive-summary { align-items: center; bottom: 4px; display: flex; gap: 12px; left: 8px; position: absolute; z-index: 5; }
 .archive-summary strong { color: var(--foreground); font-size: 11px; }
 .archive-summary span { color: var(--muted); font-size: 10px; }
+.archive-summary button, .archive-summary-inline button { background: none; border: 0; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; font: inherit; font-size: 10px; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.archive-summary button:hover, .archive-summary-inline button:hover { color: var(--foreground); }
+.archive-summary button:focus-visible, .archive-summary-inline button:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
 .collection-description.expanded .archive-summary { display: none; }
 .album-runtime-inline { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; letter-spacing: .06em; text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); white-space: nowrap; }
 .collection-meta .album-runtime-inline { margin-left: 14px; }
 @media (max-width: 640px) { .album-line { justify-content: center; } .album-artist-year { white-space: normal; } }
-.archive-reviews { margin-top: 22px; max-height: 180px; overflow-y: auto; padding-top: 14px; }
-.archive-reviews article { padding: 0 0 12px; margin-bottom: 12px; }
+.archive-reviews { margin-top: 12px; max-height: 112px; overflow-y: auto; padding-top: 8px; }
+.archive-reviews article { margin-bottom: 7px; padding: 0 0 7px; }
+.archive-summary-inline { align-items: baseline; color: var(--palette-3-readable, var(--palette-3)); display: flex; flex-wrap: wrap; font-size: 11px; gap: 4px 12px; margin-top: 10px; }
+.archive-summary-inline strong { color: var(--foreground); }
 .archive-reviews article strong { color: var(--palette-3); font-size: 12px; }
 .archive-reviews article strong { color: var(--palette-3-readable, var(--palette-3)); font-size: 12px; }
 .collection-list { list-style: none; margin: 24px 0 0; padding: 0; }
@@ -377,26 +394,37 @@ a { color: inherit; text-decoration: none; }
 .profile-page { isolation: isolate; max-width: 900px; padding-left: 32px; padding-right: 32px; position: relative; }
 .profile-page::before, .profile-page::after { left: 50%; right: auto; transform: translateX(-50%); width: 100vw; }
 .profile-page > * { position: relative; z-index: 1; }
-.profile-page .simple-header { flex: 0 0 auto; justify-content: space-between; margin: 0; padding-bottom: 32px; }
-.today-media { border-bottom: 1px solid var(--line); padding: 18px 0 22px; }
+.profile-page .simple-header { flex: 0 0 auto; justify-content: space-between; margin: 0; padding-bottom: 20px; }
+.today-media { border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); margin: 24px 0 28px; padding: 16px 0 20px; }
 .today-media-heading-row { align-items: baseline; display: flex; gap: 14px; justify-content: space-between; }
-.today-media-heading-row h2 { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; font-weight: 600; margin: 0 0 12px; }
+.today-media-heading-row h2 { color: var(--palette-3-readable, var(--palette-3)); font-size: 16px; font-weight: 700; margin: 0 0 14px; }
 .today-media-heading-row a { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; }
 .today-media-heading-row a:hover { color: var(--foreground); }
 .today-media-empty { margin: 0; }
 .diary-checklist { display: grid; }
 .diary-day-entries { display: grid; }
-.diary-entry { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 14px; justify-content: space-between; padding: 10px 0; }
-.diary-entry-copy { display: grid; gap: 3px; min-width: 0; }
+.today-media .diary-day-entries { gap: 10px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.diary-entry { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 12px; justify-content: flex-start; padding: 10px 0; }
+.diary-entry-cover { aspect-ratio: 2 / 3; background-color: color-mix(in srgb, var(--palette-3) 35%, var(--palette-1)); background-position: center; background-size: cover; border-radius: 3px; flex: 0 0 42px; width: 42px; }
+.diary-entry-copy { display: grid; flex: 1 1 auto; gap: 3px; min-width: 0; }
 .diary-entry-copy > span, .diary-entry-copy small { color: var(--palette-3-readable, var(--palette-3)); font-size: 10px; }
-.diary-entry-copy strong { color: var(--foreground); font-size: 13px; overflow-wrap: anywhere; }
+.diary-entry-main { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.diary-entry-info { display: grid; gap: 4px; justify-items: start; }
+.diary-entry-collection, .diary-entry-media-type, .diary-entry-creator { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; }
+.diary-entry-collection:hover { color: var(--foreground); }
+.diary-entry-title { color: var(--foreground); display: block; font-size: 13px; overflow-wrap: anywhere; }
+.diary-entry-title:hover { color: var(--palette-3-readable, var(--palette-3)); }
+.diary-entry-title strong { font-size: inherit; }
+.diary-entry-rating { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; white-space: nowrap; }
 .diary-entry.is-done .diary-entry-copy strong { text-decoration: line-through; text-decoration-color: var(--palette-3-readable, var(--palette-3)); }
-.diary-entry-check { align-items: center; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; flex: 0 0 auto; font-size: 10px; gap: 6px; }
-.diary-entry-check input { accent-color: var(--palette-3-readable, var(--palette-3)); height: 16px; margin: 0; width: 16px; }
-.diary-entry-check input:disabled { cursor: wait; }
-.diary-entry-status { color: var(--palette-3-readable, var(--palette-3)); flex: 0 0 auto; font-size: 10px; }
-.diary-entry-status.is-done { color: var(--foreground); }
+.today-media .diary-entry.is-done .diary-entry-copy strong { text-decoration: none; }
 .diary-message { color: #ffb4a5; font-size: 11px; margin: 10px 0 0; }
+.diary-entry-review { color: var(--foreground); font-family: Georgia, serif; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.today-media .diary-entry { align-items: flex-start; background: color-mix(in srgb, var(--palette-1) 18%, transparent); border: 1px solid var(--line); border-radius: 6px; gap: 14px; padding: 12px; }
+.today-media .diary-entry-cover { border-radius: 4px; flex-basis: 56px; width: 56px; }
+.today-media .diary-entry-main { gap: 4px 8px; }
+.today-media .diary-entry-title { font-size: 14px; }
+.today-media .diary-entry-info { gap: 5px; }
 .diary-page { max-width: 800px; }
 .diary-title { align-items: baseline; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; margin: 14px 0 16px; }
 .diary-title h1 { font-size: 32px; margin: 0 0 10px; text-transform: uppercase; }
@@ -412,7 +440,7 @@ a { color: inherit; text-decoration: none; }
 .diary-date-entries .diary-entry { border-top: 0; padding: 3px 0 10px; }
 .diary-date-entries .diary-entry:last-child { padding-bottom: 3px; }
 .diary-empty { border-top: 1px solid var(--line); color: var(--palette-3-readable, var(--palette-3)); font-family: Georgia, serif; font-size: 15px; margin: 0; padding: 18px 0; }
-.profile-masthead { align-items: center; border-bottom: 1px solid var(--line); display: grid; gap: 22px; grid-template-columns: 76px minmax(0, 1fr) auto; padding: 18px 0 26px; }
+.profile-masthead { align-items: center; display: grid; gap: 22px; grid-template-columns: 76px minmax(0, 1fr) auto; padding: 14px 0 0; }
 .profile-avatar { align-items: center; background: color-mix(in srgb, var(--palette-3) 72%, var(--palette-1)); border: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent); border-radius: 50%; color: var(--foreground); display: flex; font-family: "Times New Roman", Times, serif; font-size: 32px; height: 76px; justify-content: center; width: 76px; }
 .profile-avatar.has-image { background-position: center; background-size: cover; font-size: 0; }
 .profile-picture-editor { align-items: center; display: flex; flex-direction: column; gap: 4px; justify-self: center; min-width: 0; }
@@ -432,11 +460,9 @@ a { color: inherit; text-decoration: none; }
 .profile-tabs { border-bottom: 1px solid var(--line); display: flex; gap: 24px; margin-bottom: 20px; }
 .profile-tabs a { border-bottom: 2px solid transparent; color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; padding: 12px 2px 10px; }
 .profile-tabs a.selected, .profile-tabs a:hover { border-color: var(--palette-3-readable, var(--palette-3)); color: var(--foreground); }
-.profile-section-heading { align-items: baseline; display: flex; gap: 10px; margin-bottom: 4px; }
-.profile-section-heading h2 { font-size: 15px; font-weight: 700; margin: 0; }
+.profile-section-heading { align-items: baseline; border-top: 1px solid var(--line); display: flex; gap: 10px; margin: 0 0 10px; padding-top: 16px; position: relative; }
+.profile-section-heading h2 { font-size: 16px; font-weight: 700; margin: 0; }
 .profile-section-heading > span { color: var(--palette-3-readable, var(--palette-3)); font-size: 10px; }
-.profile-create-book-link { color: var(--palette-3-readable, var(--palette-3)); font-size: 10px; margin-left: auto; }
-.profile-create-book-link:hover { color: var(--foreground); }
 .profile-page .collection-list { margin-top: 0; }
 .profile-page .collection-list li { border-bottom: 1px solid var(--line); }
 .profile-page .collection-list li + li { border-top: 0; }
@@ -446,19 +472,35 @@ a { color: inherit; text-decoration: none; }
 .profile-collection-actions { align-items: center; display: flex; flex: 0 0 auto; gap: 7px; }
 .profile-collection-actions > .collection-action { border: 1px solid var(--line); color: var(--foreground); font-size: 10px; padding: 6px 8px; white-space: nowrap; }
 .profile-collection-actions > .collection-action:hover { border-color: var(--palette-3-readable, var(--palette-3)); }
+.profile-add-books { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: #171717; display: flex; height: 32px; justify-content: center; transition: background 140ms ease; width: 32px; }
+.profile-page .collection-list a.profile-add-books { display: grid; gap: 0; grid-template-columns: 1fr; padding: 0; place-items: center; }
+.profile-add-books:hover, .profile-add-books:focus-visible { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: #171717; }
+.profile-add-books:focus-visible, .collection-management > summary:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
+.profile-add-books > span { height: 14px; position: relative; width: 14px; }
+.profile-add-books > span::before, .profile-add-books > span::after { background: currentColor; border-radius: 1px; content: ""; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.profile-add-books > span::before { height: 1.5px; width: 13px; }
+.profile-add-books > span::after { height: 13px; width: 1.5px; }
+.collection-management > summary svg { display: block; fill: none; flex: 0 0 16px; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; width: 16px; }
 .collection-management { position: relative; }
-.collection-management > summary { border: 1px solid var(--line); color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; font-size: 10px; list-style: none; padding: 6px 8px; white-space: nowrap; }
+.collection-management > summary { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; height: 32px; justify-content: center; list-style: none; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
+.collection-management > summary:hover, .collection-management[open] > summary { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: var(--foreground); }
 .collection-management > summary::-webkit-details-marker { display: none; }
-.collection-management-panel { background: color-mix(in srgb, var(--palette-1) 96%, transparent); border: 1px solid var(--line); box-shadow: 0 12px 26px rgba(0, 0, 0, .2); display: grid; gap: 9px; min-width: 240px; padding: 10px; position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; }
-.collection-management-actions { display: flex; gap: 8px; }
+.collection-management-controls { align-items: center; display: flex; gap: 4px; }
+.collection-delete-icon { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; height: 32px; justify-content: center; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
+.collection-delete-icon:hover, .collection-delete-icon:focus-visible { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: var(--foreground); }
+.collection-delete-icon:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
+.collection-delete-icon:disabled { cursor: wait; opacity: .5; }
+.collection-delete-icon svg { display: block; fill: none; height: 15px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; width: 15px; }
+.collection-management-panel { background: color-mix(in srgb, var(--palette-1) 98%, transparent); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 12px 28px rgba(0, 0, 0, .2); min-width: 280px; padding: 14px; position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; }
+.collection-management-actions { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 7px; margin-top: 5px; padding-top: 10px; }
 .collection-management-actions button, .collection-management-form button { background: transparent; border: 1px solid var(--line); color: var(--foreground); cursor: pointer; font: inherit; font-size: 11px; padding: 7px 9px; }
-.collection-management-actions .collection-management-delete { color: #ffb4a5; }
-.collection-management-form { display: grid; gap: 6px; }
+.collection-management-form { display: grid; gap: 8px; }
 .collection-management-form label { color: var(--foreground); font-size: 10px; font-weight: 600; }
 .collection-management-form input, .collection-management-form select { background: color-mix(in srgb, var(--palette-1) 28%, transparent); border: 1px solid var(--line); color: var(--foreground); font: inherit; min-width: 0; padding: 7px 8px; }
 .collection-management-form option { background: var(--palette-1); color: var(--foreground); }
 .collection-management-form p { color: #ffb4a5; font-size: 10px; margin: 0; }
-.collection-management-form button { background: var(--foreground); color: var(--palette-1); font-weight: 700; margin-top: 4px; }
+.collection-management-actions button:first-child { border-color: transparent; margin-right: auto; }
+.collection-management-actions button:last-child { background: var(--foreground); border-color: var(--foreground); color: var(--palette-1); font-weight: 700; }
 .collection-management-actions button:disabled, .collection-management-form button:disabled { cursor: wait; opacity: .6; }
 .profile-collection-cover { aspect-ratio: 1; background-color: color-mix(in srgb, var(--palette-3) 44%, var(--palette-1)); background-position: center; background-size: cover; border-radius: 6px; display: grid; flex: 0 0 auto; place-items: center; width: 48px; }
 .profile-collection-monogram { color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: 22px; }
@@ -468,13 +510,18 @@ a { color: inherit; text-decoration: none; }
 .profile-visibility { align-self: center; border: 1px solid var(--line); color: var(--palette-3-readable, var(--palette-3)); font-size: 9px !important; letter-spacing: .08em !important; padding: 5px 7px; text-transform: uppercase !important; }
 .profile-visibility-public { color: var(--foreground); }
 .profile-empty { border-top: 1px solid var(--line); color: var(--palette-3-readable, var(--palette-3)); font-family: Georgia, serif; font-size: 15px; margin: 0; padding: 18px 0; }
-.profile-create { border-top: 1px solid var(--line); margin-top: 26px; }
-.profile-create summary { align-items: center; color: var(--foreground); cursor: pointer; display: flex; font-size: 12px; font-weight: 700; justify-content: space-between; list-style: none; padding: 14px 0; }
+.profile-create { margin-left: auto; position: relative; }
+.profile-create summary { align-items: center; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; font-size: 11px; font-weight: 600; gap: 7px; list-style: none; padding: 7px 0 7px 10px; white-space: nowrap; }
 .profile-create summary::-webkit-details-marker { display: none; }
-.profile-create summary span { color: var(--palette-3-readable, var(--palette-3)); font-size: 18px; }
-.profile-create .album-form { border-top: 1px solid var(--line); margin-top: 0; padding: 18px 0 8px; }
-.profile-footer { margin-top: auto; padding-top: 32px; }
-@media (max-width: 640px) { .profile-page { padding-left: 20px; padding-right: 20px; } .profile-page .simple-header { padding-bottom: 20px; } .today-media-heading-row { align-items: start; } .diary-title h1 { font-size: 28px; } .diary-date-row { gap: 10px; grid-template-columns: 48px minmax(0, 1fr); } .diary-entry { align-items: start; } .profile-masthead { gap: 13px; grid-template-columns: 58px minmax(0, 1fr); } .profile-avatar { font-size: 26px; height: 58px; width: 58px; } .profile-page .profile-identity h1 { font-size: 36px; } .profile-owner-mark { grid-column: 2; justify-self: start; } .profile-collection-row { grid-template-columns: minmax(0, 1fr); } .profile-page .collection-list a { align-items: center; display: grid; flex-direction: initial; gap: 10px; grid-template-columns: 42px minmax(0, 1fr); } .profile-collection-actions { grid-column: 1; margin: 0 0 10px 52px; } .profile-collection-cover { width: 42px; } .profile-visibility { grid-column: 2; justify-self: start; } }
+.profile-create summary span { color: var(--foreground); font-size: 17px; font-weight: 400; line-height: 1; }
+.profile-create summary:hover { color: var(--foreground); }
+.profile-create .album-form { background: color-mix(in srgb, var(--palette-1) 97%, transparent); border: 1px solid var(--line); box-shadow: 0 12px 28px rgba(0, 0, 0, .22); gap: 8px; margin: 0; padding: 14px; position: absolute; right: 0; top: calc(100% + 4px); width: min(300px, calc(100vw - 40px)); z-index: 30; }
+.profile-create .album-form label { font-size: 10px; }
+.profile-create .album-form input { background: color-mix(in srgb, var(--palette-1) 24%, transparent); border: 1px solid var(--line); border-radius: 4px; font-size: 13px; padding: 8px; }
+.profile-create .album-form select { border-radius: 4px; font-size: 12px; padding: 8px; }
+.profile-create .album-form button { font-size: 11px; margin: 4px 0 0; padding: 9px 11px; }
+.profile-footer { margin-top: 20px; padding-top: 18px; }
+@media (max-width: 640px) { .profile-page { padding-left: 20px; padding-right: 20px; } .profile-page .simple-header { padding-bottom: 14px; } .today-media { margin: 20px 0 24px; padding: 14px 0 18px; } .today-media .diary-day-entries { grid-template-columns: minmax(0, 1fr); } .today-media-heading-row { align-items: baseline; } .today-media-heading-row h2 { font-size: 15px; } .today-media .diary-entry { gap: 11px; padding: 10px; } .today-media .diary-entry-cover { flex-basis: 48px; width: 48px; } .diary-title h1 { font-size: 28px; } .diary-date-row { gap: 10px; grid-template-columns: 48px minmax(0, 1fr); } .diary-entry { align-items: start; } .profile-masthead { gap: 13px; grid-template-columns: 58px minmax(0, 1fr); padding: 12px 0 0; } .profile-avatar { font-size: 26px; height: 58px; width: 58px; } .profile-page .profile-identity h1 { font-size: 36px; } .profile-owner-mark { grid-column: 2; justify-self: start; } .profile-section-heading { padding-top: 14px; } .profile-collection-row { align-items: center; grid-template-columns: minmax(0, 1fr) auto; } .profile-page .collection-list a { align-items: center; display: grid; flex-direction: initial; gap: 8px; grid-template-columns: 42px minmax(0, 1fr) auto; padding: 10px 2px; } .profile-collection-actions { align-self: center; grid-column: 2; justify-self: end; margin: 0; } .profile-collection-cover { width: 42px; } .profile-visibility { align-self: center; grid-column: auto; justify-self: end; } }
 .collection-controls { align-items: center; border-top: 0; color: var(--palette-3-readable, var(--palette-3)); display: flex; font-size: 11px; height: 42px; justify-content: center; margin-top: 12px; padding-top: 14px; position: relative; z-index: 2; }
 .collection-controls span, .collection-controls button { text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); }
 .album-runtime-inline { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; letter-spacing: .06em; text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); white-space: nowrap; }

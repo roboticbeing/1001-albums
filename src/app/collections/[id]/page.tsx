@@ -101,7 +101,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
     title: item.title,
     artist: item.creator,
     releaseYear: item.release_year,
-    coverUrl: item.cover_content_type ? `/api/collections/${collectionId}/items/${item.id}/cover` : item.cover_url,
+    coverUrl: item.cover_content_type || (mediaType === "book" && item.cover_url) ? `/api/collections/${collectionId}/items/${item.id}/cover` : item.cover_url,
     externalUrl: item.external_url,
     addedBy: item.added_by,
     canDelete: access.isOwner,
