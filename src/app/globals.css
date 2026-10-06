@@ -224,6 +224,15 @@ a { color: inherit; text-decoration: none; }
 .added-toast-collection-link { white-space: nowrap; }
 .added-toast-close { align-items: center; background: none; border: 0; color: var(--palette-3); cursor: pointer; display: flex; height: 20px; justify-content: center; padding: 0; position: absolute; right: 12px; top: 12px; width: 20px; }
 .add-page .album-form .added-toast-close { background: none; border-radius: 0; color: var(--palette-3); margin: 0; min-width: 20px; padding: 0; right: 8px; top: 8px; width: 20px; }
+.book-cover-options { display: grid; gap: 9px; margin: 10px 0 4px; max-width: 520px; }
+.book-cover-options > .collection-action { justify-self: start; }
+.book-cover-upload { color: var(--foreground); display: grid; font-size: 11px; font-weight: 600; gap: 6px; }
+.book-cover-upload input { color: var(--palette-3-readable, var(--palette-3)); font: inherit; font-size: 10px; max-width: 100%; }
+.book-edition-results { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); max-height: 190px; overflow: auto; }
+.book-edition-results button { align-items: center; background: color-mix(in srgb, var(--palette-1) 28%, transparent); border: 1px solid var(--line); color: var(--foreground); cursor: pointer; display: flex; font: inherit; font-size: 10px; gap: 8px; min-width: 0; padding: 6px; text-align: left; }
+.book-edition-results button:hover { border-color: var(--palette-3-readable, var(--palette-3)); }
+.book-edition-cover { aspect-ratio: 2 / 3; background-color: color-mix(in srgb, var(--palette-3) 44%, var(--palette-1)); background-position: center; background-size: cover; flex: 0 0 auto; width: 28px; }
+.book-edition-results button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .add-page .simple-footer { flex: 0 0 auto; margin-top: auto; padding-top: 12px; }
 .collection-page { display: flex; flex-direction: column; isolation: isolate; min-height: 100dvh; padding: 28px clamp(20px, 6vw, 90px) 56px; position: relative; }
 .collection-page::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--palette-1) 30%, transparent) 0 50%, color-mix(in srgb, var(--palette-2) 24%, transparent) 50% 100%); background-size: 100% 420px; background-repeat: repeat-y; content: ""; inset: 0; opacity: .8; pointer-events: none; position: absolute; z-index: -1; }
@@ -426,11 +435,31 @@ a { color: inherit; text-decoration: none; }
 .profile-section-heading { align-items: baseline; display: flex; gap: 10px; margin-bottom: 4px; }
 .profile-section-heading h2 { font-size: 15px; font-weight: 700; margin: 0; }
 .profile-section-heading > span { color: var(--palette-3-readable, var(--palette-3)); font-size: 10px; }
+.profile-create-book-link { color: var(--palette-3-readable, var(--palette-3)); font-size: 10px; margin-left: auto; }
+.profile-create-book-link:hover { color: var(--foreground); }
 .profile-page .collection-list { margin-top: 0; }
 .profile-page .collection-list li { border-bottom: 1px solid var(--line); }
 .profile-page .collection-list li + li { border-top: 0; }
+.profile-collection-row { align-items: center; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; }
 .profile-page .collection-list a { display: grid; gap: 14px; grid-template-columns: 48px minmax(0, 1fr) auto; padding: 12px 2px; }
 .profile-page .collection-list a:hover strong { color: var(--accent); }
+.profile-collection-actions { align-items: center; display: flex; flex: 0 0 auto; gap: 7px; }
+.profile-collection-actions > .collection-action { border: 1px solid var(--line); color: var(--foreground); font-size: 10px; padding: 6px 8px; white-space: nowrap; }
+.profile-collection-actions > .collection-action:hover { border-color: var(--palette-3-readable, var(--palette-3)); }
+.collection-management { position: relative; }
+.collection-management > summary { border: 1px solid var(--line); color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; font-size: 10px; list-style: none; padding: 6px 8px; white-space: nowrap; }
+.collection-management > summary::-webkit-details-marker { display: none; }
+.collection-management-panel { background: color-mix(in srgb, var(--palette-1) 96%, transparent); border: 1px solid var(--line); box-shadow: 0 12px 26px rgba(0, 0, 0, .2); display: grid; gap: 9px; min-width: 240px; padding: 10px; position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; }
+.collection-management-actions { display: flex; gap: 8px; }
+.collection-management-actions button, .collection-management-form button { background: transparent; border: 1px solid var(--line); color: var(--foreground); cursor: pointer; font: inherit; font-size: 11px; padding: 7px 9px; }
+.collection-management-actions .collection-management-delete { color: #ffb4a5; }
+.collection-management-form { display: grid; gap: 6px; }
+.collection-management-form label { color: var(--foreground); font-size: 10px; font-weight: 600; }
+.collection-management-form input, .collection-management-form select { background: color-mix(in srgb, var(--palette-1) 28%, transparent); border: 1px solid var(--line); color: var(--foreground); font: inherit; min-width: 0; padding: 7px 8px; }
+.collection-management-form option { background: var(--palette-1); color: var(--foreground); }
+.collection-management-form p { color: #ffb4a5; font-size: 10px; margin: 0; }
+.collection-management-form button { background: var(--foreground); color: var(--palette-1); font-weight: 700; margin-top: 4px; }
+.collection-management-actions button:disabled, .collection-management-form button:disabled { cursor: wait; opacity: .6; }
 .profile-collection-cover { aspect-ratio: 1; background-color: color-mix(in srgb, var(--palette-3) 44%, var(--palette-1)); background-position: center; background-size: cover; border-radius: 6px; display: grid; flex: 0 0 auto; place-items: center; width: 48px; }
 .profile-collection-monogram { color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: 22px; }
 .profile-collection-copy { align-self: center; display: grid; gap: 4px; min-width: 0; }
@@ -445,7 +474,7 @@ a { color: inherit; text-decoration: none; }
 .profile-create summary span { color: var(--palette-3-readable, var(--palette-3)); font-size: 18px; }
 .profile-create .album-form { border-top: 1px solid var(--line); margin-top: 0; padding: 18px 0 8px; }
 .profile-footer { margin-top: auto; padding-top: 32px; }
-@media (max-width: 640px) { .profile-page { padding-left: 20px; padding-right: 20px; } .profile-page .simple-header { padding-bottom: 20px; } .today-media-heading-row { align-items: start; } .diary-title h1 { font-size: 28px; } .diary-date-row { gap: 10px; grid-template-columns: 48px minmax(0, 1fr); } .diary-entry { align-items: start; } .profile-masthead { gap: 13px; grid-template-columns: 58px minmax(0, 1fr); } .profile-avatar { font-size: 26px; height: 58px; width: 58px; } .profile-page .profile-identity h1 { font-size: 36px; } .profile-owner-mark { grid-column: 2; justify-self: start; } .profile-page .collection-list a { align-items: center; display: grid; flex-direction: initial; gap: 10px; grid-template-columns: 42px minmax(0, 1fr); } .profile-collection-cover { width: 42px; } .profile-visibility { grid-column: 2; justify-self: start; } }
+@media (max-width: 640px) { .profile-page { padding-left: 20px; padding-right: 20px; } .profile-page .simple-header { padding-bottom: 20px; } .today-media-heading-row { align-items: start; } .diary-title h1 { font-size: 28px; } .diary-date-row { gap: 10px; grid-template-columns: 48px minmax(0, 1fr); } .diary-entry { align-items: start; } .profile-masthead { gap: 13px; grid-template-columns: 58px minmax(0, 1fr); } .profile-avatar { font-size: 26px; height: 58px; width: 58px; } .profile-page .profile-identity h1 { font-size: 36px; } .profile-owner-mark { grid-column: 2; justify-self: start; } .profile-collection-row { grid-template-columns: minmax(0, 1fr); } .profile-page .collection-list a { align-items: center; display: grid; flex-direction: initial; gap: 10px; grid-template-columns: 42px minmax(0, 1fr); } .profile-collection-actions { grid-column: 1; margin: 0 0 10px 52px; } .profile-collection-cover { width: 42px; } .profile-visibility { grid-column: 2; justify-self: start; } }
 .collection-controls { align-items: center; border-top: 0; color: var(--palette-3-readable, var(--palette-3)); display: flex; font-size: 11px; height: 42px; justify-content: center; margin-top: 12px; padding-top: 14px; position: relative; z-index: 2; }
 .collection-controls span, .collection-controls button { text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); }
 .album-runtime-inline { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; letter-spacing: .06em; text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); white-space: nowrap; }

@@ -5,8 +5,6 @@ import { ensureCollectionDailyItems, getCollectionAccess } from "@/lib/collectio
 import { getDatabase } from "@/lib/db";
 import { getSpotifyAlbum } from "@/lib/spotify";
 
-const defaultCover = "https://i.scdn.co/image/ab67616d00001e02da7b326bd7ffa7b6b95b0660";
-
 type CollectionItemRow = {
   id: number;
   provider_item_id: string | null;
@@ -14,6 +12,7 @@ type CollectionItemRow = {
   creator: string;
   release_year: number | null;
   cover_url: string | null;
+  cover_content_type: string | null;
   external_url: string | null;
   added_by: string;
   added_by_id: number | null;
@@ -29,7 +28,9 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
   if (!Number.isSafeInteger(collectionId) || collectionId < 1) notFound();
   const user = await getCurrentUser();
   const access = getCollectionAccess(collectionId, user?.id);
-  if (!access || access.collection.media_type !== "album") notFound();
+  if (!access) notFound();
+  const mediaType = access.collection.media_type;
+  if (mediaType !== "album" && mediaType !== "book") notFound();
 
   const database = getDatabase();
   const today = new Date().toISOString().slice(0, 10);
@@ -39,7 +40,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
   const addedByFallback = access.collection.system_key === "shared" ? "Jess" : "Unknown";
   const itemRows = database.prepare(`
     SELECT collection_items.id, collection_items.provider_item_id, collection_items.title, collection_items.creator,
-      collection_items.release_year, collection_items.cover_url, collection_items.external_url,
+      collection_items.release_year, collection_items.cover_url, collection_items.cover_content_type, collection_items.external_url,
       collection_items.added_by AS added_by_id, collection_items.why_added,
       COALESCE(users.username, ?) AS added_by, AVG(collection_ratings.score) AS average_rating,
       daily_items.listened_on, daily_items.last_listened_on
@@ -82,7 +83,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
     const refreshed: Array<CollectionItemRow & { duration_ms: number | null }> = [];
     for (let start = 0; start < items.length; start += 3) {
       const batch = await Promise.all(items.slice(start, start + 3).map(async (item) => {
-        if (!item.provider_item_id) return { ...item, duration_ms: null };
+        if (!item.provider_item_id || mediaType !== "album") return { ...item, duration_ms: null };
         const spotifyAlbum = await getSpotifyAlbum(item.provider_item_id).catch(() => undefined);
         if (!spotifyAlbum) return { ...item, duration_ms: null };
         const creator = spotifyAlbum.artists.map((artist) => artist.name).join(", ") || item.creator;
@@ -100,8 +101,8 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
     title: item.title,
     artist: item.creator,
     releaseYear: item.release_year,
-    coverUrl: item.cover_url ?? defaultCover,
-    spotifyUrl: item.external_url ?? "https://open.spotify.com/",
+    coverUrl: item.cover_content_type ? `/api/collections/${collectionId}/items/${item.id}/cover` : item.cover_url,
+    externalUrl: item.external_url,
     addedBy: item.added_by,
     canDelete: access.isOwner,
     whyAdded: item.why_added ?? "",
@@ -121,6 +122,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
       selectedArchiveDay={selectedArchiveDay}
       collectionId={collectionId}
       collectionName={access.collection.name}
+      mediaType={mediaType}
       visibility={access.collection.visibility}
       canAddItems={access.canAddItems}
       canReview={access.canReview}

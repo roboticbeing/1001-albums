@@ -56,3 +56,13 @@ Register these authorized redirect URIs in the provider consoles:
 - Spotify: `http://127.0.0.1:3000/api/auth/spotify/callback`
 
 For deployment, set both `AUTH_BASE_URL` and `SPOTIFY_AUTH_BASE_URL` to the public site origin and register the matching production redirect URIs.
+
+## Hardcover book search
+
+Book search and edition covers use the Hardcover GraphQL API. Create a Hardcover API key with only `read:catalog:search` and `read:catalog:data` scopes from [Hardcover API keys](https://hardcover.app/account/api/keys/new?scope=read%3Acatalog%3Asearch%2Bread%3Acatalog%3Adata), then add it to `.env.local`:
+
+```env
+HARDCOVER_API_TOKEN=your-token
+```
+
+Keep this token private and never commit it. Restart the development server after adding it. For a public deployment, use Hardcover OAuth instead of sharing a personal API token.

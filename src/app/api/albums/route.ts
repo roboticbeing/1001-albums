@@ -65,6 +65,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Log in before adding an album." }, { status: 401 });
   const access = getCollectionAccess(collectionId, user.id);
   if (!access) return NextResponse.json({ error: "Collection not found." }, { status: 404 });
+  if (access.collection.media_type !== "album") return NextResponse.json({ error: "Albums can only be added to album collections." }, { status: 400 });
   if (!access.canAddItems) return NextResponse.json({ error: "You cannot add albums to this collection." }, { status: 403 });
   const existing = database.prepare("SELECT id FROM collection_items WHERE collection_id = ? AND provider_item_id = ?").get(collectionId, spotifyId) as { id: number } | undefined;
   if (existing) return NextResponse.json({ album: { title, artist, coverUrl }, alreadyAdded: true });

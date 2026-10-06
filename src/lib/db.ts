@@ -124,6 +124,8 @@ function createSchema(connection: DatabaseSync) {
       release_year INTEGER,
       cover_url TEXT,
       external_url TEXT,
+      cover_data BLOB,
+      cover_content_type TEXT CHECK (cover_content_type IN ('image/jpeg', 'image/png', 'image/webp')),
       added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       why_added TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -184,6 +186,8 @@ function createSchema(connection: DatabaseSync) {
     try { connection.exec("ALTER TABLE users ADD COLUMN username_confirmed INTEGER NOT NULL DEFAULT 1 CHECK (username_confirmed IN (0, 1))"); } catch { /* Existing databases already have this column. */ }
     try { connection.exec("ALTER TABLE users ADD COLUMN avatar_data BLOB"); } catch { /* Existing databases already have this column. */ }
     try { connection.exec("ALTER TABLE users ADD COLUMN avatar_content_type TEXT"); } catch { /* Existing databases already have this column. */ }
+    try { connection.exec("ALTER TABLE collection_items ADD COLUMN cover_data BLOB"); } catch { /* Existing databases already have this column. */ }
+    try { connection.exec("ALTER TABLE collection_items ADD COLUMN cover_content_type TEXT CHECK (cover_content_type IN ('image/jpeg', 'image/png', 'image/webp'))"); } catch { /* Existing databases already have this column. */ }
 
   connection.prepare(`
     INSERT OR IGNORE INTO collections (name, media_type, visibility, system_key)
