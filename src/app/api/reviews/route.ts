@@ -24,5 +24,12 @@ export async function POST(request: Request) {
   if (!item) return NextResponse.json({ error: "Album not found in this collection." }, { status: 404 });
   database.prepare(`INSERT INTO collection_ratings (item_id, user_id, score) VALUES (?, ?, ?) ON CONFLICT(item_id, user_id) DO UPDATE SET score = excluded.score, updated_at = CURRENT_TIMESTAMP`).run(item.id, user.id, score);
   database.prepare(`INSERT INTO collection_reviews (item_id, user_id, body) VALUES (?, ?, ?) ON CONFLICT(item_id, user_id) DO UPDATE SET body = excluded.body, updated_at = CURRENT_TIMESTAMP`).run(item.id, user.id, `${score}/5${reviewBody ? ` - ${reviewBody}` : ""}`);
+  database.prepare(`
+    INSERT INTO collection_diary_status (user_id, collection_id, day, item_id, status)
+    SELECT ?, collection_id, day, item_id, 'done'
+    FROM collection_daily_items
+    WHERE collection_id = ? AND item_id = ?
+    ON CONFLICT(user_id, collection_id, day, item_id) DO UPDATE SET status = 'done', updated_at = CURRENT_TIMESTAMP
+  `).run(user.id, collectionId, item.id);
   return NextResponse.json({ ok: true });
 }

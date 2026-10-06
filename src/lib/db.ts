@@ -139,6 +139,16 @@ function createSchema(connection: DatabaseSync) {
       UNIQUE (collection_id, item_id)
     );
 
+    CREATE TABLE IF NOT EXISTS collection_diary_status (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      item_id INTEGER NOT NULL REFERENCES collection_items(id) ON DELETE CASCADE,
+      status TEXT NOT NULL CHECK (status IN ('done', 'unfinished')),
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, collection_id, day, item_id)
+    );
+
     CREATE TABLE IF NOT EXISTS collection_ratings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       item_id INTEGER NOT NULL REFERENCES collection_items(id) ON DELETE CASCADE,

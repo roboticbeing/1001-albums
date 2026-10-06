@@ -3,7 +3,8 @@
 import { useEffect, type ReactNode } from "react";
 
 type CoverPaletteProps = {
-  imageUrl: string;
+  imageUrl: string | null;
+  listenForProfilePictureUpdates?: boolean;
   children: ReactNode;
 };
 
@@ -31,6 +32,12 @@ function contrastRatio(first: Color, second: Color) {
   const firstLuminance = luminance(first);
   const secondLuminance = luminance(second);
   return (Math.max(firstLuminance, secondLuminance) + 0.05) / (Math.min(firstLuminance, secondLuminance) + 0.05);
+}
+
+function clearPalette() {
+  ["--palette-1", "--palette-2", "--palette-3", "--star-color", "--cover-ink", "--palette-3-readable", "--palette-3-navigation", "--palette-3-text-shadow", "--cover-shadow"].forEach((property) => {
+    document.documentElement.style.removeProperty(property);
+  });
 }
 
 function extractPalette(image: HTMLImageElement) {
@@ -95,25 +102,51 @@ function extractPalette(image: HTMLImageElement) {
   document.documentElement.style.setProperty("--cover-shadow", isLightBackground ? "rgba(255, 250, 240, .58)" : "rgba(10, 12, 18, .58)");
 }
 
-export function CoverPalette({ imageUrl, children }: CoverPaletteProps) {
+export function CoverPalette({ imageUrl, listenForProfilePictureUpdates = false, children }: CoverPaletteProps) {
   useEffect(() => {
     let active = true;
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
-      if (!active) return;
-      try {
-        extractPalette(image);
-      } catch {
-        // Keep the CSS fallback palette if the remote image blocks canvas access.
+    let currentImage: HTMLImageElement | null = null;
+
+    function updatePalette(url: string | null) {
+      if (!url) {
+        currentImage = null;
+        clearPalette();
+        return;
       }
-    };
-    image.src = imageUrl;
+      const image = new Image();
+      currentImage = image;
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        if (!active || currentImage !== image) return;
+        try {
+          extractPalette(image);
+        } catch {
+          // Keep the CSS fallback palette if the image blocks canvas access.
+        }
+      };
+      image.onerror = () => {
+        if (active && currentImage === image) clearPalette();
+      };
+      image.src = url;
+    }
+
+    function handleProfilePictureUpdate(event: Event) {
+      const { url } = (event as CustomEvent<{ url: string | null }>).detail;
+      updatePalette(url);
+    }
+
+    updatePalette(imageUrl);
+    if (listenForProfilePictureUpdates) {
+      window.addEventListener("profile-picture-preview", handleProfilePictureUpdate);
+    }
     return () => {
       active = false;
-      image.onload = null;
+      if (listenForProfilePictureUpdates) {
+        window.removeEventListener("profile-picture-preview", handleProfilePictureUpdate);
+      }
+      if (currentImage) currentImage.onload = null;
     };
-  }, [imageUrl]);
+  }, [imageUrl, listenForProfilePictureUpdates]);
 
   return children;
 }

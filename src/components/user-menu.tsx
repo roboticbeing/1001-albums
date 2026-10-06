@@ -9,7 +9,18 @@ export function UserMenu({ username, avatarUrl }: { username?: string; avatarUrl
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [avatarOverride, setAvatarOverride] = useState<string | null | undefined>(undefined);
   const profileHref = username ? `/profile/${encodeURIComponent(username)}` : "/login";
+  const currentAvatarUrl = avatarOverride === undefined ? avatarUrl : avatarOverride;
+
+  useEffect(() => {
+    function updateAvatar(event: Event) {
+      const { url } = (event as CustomEvent<{ url: string | null }>).detail;
+      setAvatarOverride(url ?? null);
+    }
+    window.addEventListener("profile-picture-preview", updateAvatar);
+    return () => window.removeEventListener("profile-picture-preview", updateAvatar);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -42,7 +53,7 @@ export function UserMenu({ username, avatarUrl }: { username?: string; avatarUrl
   return (
     <div className="user-corner" ref={menuRef}>
       <button className="user-corner-trigger" type="button" aria-expanded={open} aria-controls="user-account-menu" onClick={() => setOpen((current) => !current)}>
-        {username && <span className={`user-corner-avatar${avatarUrl ? " has-image" : ""}`} aria-hidden="true" style={avatarUrl ? { backgroundImage: `url(${avatarUrl})` } : undefined}>{!avatarUrl && username.slice(0, 1).toUpperCase()}</span>}
+        {username && <span className={`user-corner-avatar${currentAvatarUrl ? " has-image" : ""}`} aria-hidden="true" style={currentAvatarUrl ? { backgroundImage: `url(${currentAvatarUrl})` } : undefined}>{!currentAvatarUrl && username.slice(0, 1).toUpperCase()}</span>}
         <span className="user-corner-name">{username ?? "Sign in"}</span>
       </button>
       {open && <nav className="user-corner-menu" id="user-account-menu" aria-label="Account menu">

@@ -56,3 +56,4 @@ export function ensureCollectionDailyItems(database: DatabaseSync, collectionId:
     database.prepare("INSERT INTO collection_daily_items (collection_id, day, item_id) VALUES (?, ?, ?)").run(collectionId, day, item.id);
   }
 }
+

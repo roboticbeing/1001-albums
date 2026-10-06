@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CoverPalette } from "@/components/cover-palette";
 import { CreateCollectionForm } from "@/components/create-collection-form";
+import { DiaryChecklist, type DiaryEntry } from "@/components/diary-checklist";
 import { ProfilePictureForm } from "@/components/profile-picture-form";
 import { getCurrentUser } from "@/lib/auth";
+import { ensureCollectionDailyItems } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
+
+type TodayCollectionItem = { collection_id: number; collection_name: string; media_type: string; item_id: number; title: string; creator: string; reviewed: number };
 
 export default async function UserProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -27,8 +32,38 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
   `).all(profile.id, viewer?.id ?? null, profile.id, viewer?.id ?? null) as Array<{ id: number; name: string; media_type: string; visibility: string; owner_username: string | null; owner_name: string; item_count: number; latest_cover: string | null }>;
   const isOwnProfile = viewer?.id === profile.id;
   const totalItems = collections.reduce((total, collection) => total + collection.item_count, 0);
+  const avatarUrl = profile.avatar_content_type ? `/api/users/${encodeURIComponent(profile.username)}/avatar` : null;
+  const today = new Date().toISOString().slice(0, 10);
+  for (const collection of collections) ensureCollectionDailyItems(database, collection.id, today);
+  const todayPicks = collections.length ? database.prepare(`
+    SELECT collection_daily_items.collection_id, collections.name AS collection_name, collections.media_type,
+      collection_items.id AS item_id, collection_items.title, collection_items.creator,
+      EXISTS (SELECT 1 FROM collection_ratings WHERE collection_ratings.item_id = collection_items.id AND collection_ratings.user_id = ?) AS reviewed
+    FROM collection_daily_items
+    JOIN collections ON collections.id = collection_daily_items.collection_id
+    JOIN collection_items ON collection_items.id = collection_daily_items.item_id
+    WHERE collection_daily_items.day = ? AND collection_daily_items.collection_id IN (${collections.map(() => "?").join(", ")})
+    ORDER BY collections.name COLLATE NOCASE
+  `).all(profile.id, today, ...collections.map((collection) => collection.id)) as TodayCollectionItem[] : [];
+  const todayStatuses = isOwnProfile && collections.length ? database.prepare(`
+    SELECT collection_id, item_id, status FROM collection_diary_status
+    WHERE user_id = ? AND day = ? AND collection_id IN (${collections.map(() => "?").join(", ")})
+  `).all(profile.id, today, ...collections.map((collection) => collection.id)) as Array<{ collection_id: number; item_id: number; status: "done" | "unfinished" }> : [];
+  const todayStatusByItem = new Map(todayStatuses.map((entry) => [`${entry.collection_id}:${entry.item_id}`, entry.status]));
+  const todayDiaryEntries: DiaryEntry[] = todayPicks.map((pick) => ({
+    collectionId: pick.collection_id,
+    collectionName: pick.collection_name,
+    mediaType: pick.media_type,
+    itemId: pick.item_id,
+    title: pick.title,
+    creator: pick.creator,
+    day: today,
+    status: pick.reviewed && todayStatusByItem.get(`${pick.collection_id}:${pick.item_id}`) === "done" ? "done" : "unfinished",
+    reviewed: Boolean(pick.reviewed),
+  }));
 
   return (
+    <CoverPalette imageUrl={avatarUrl} listenForProfilePictureUpdates>
     <main className="simple-page profile-page">
       <header className="simple-header"><Link href="/">Home</Link><span>Member profile</span></header>
       <section className="profile-masthead">
@@ -38,6 +73,13 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
           <p className="profile-summary">{collections.length} collection{collections.length === 1 ? "" : "s"}<span aria-hidden="true">·</span>{totalItems} title{totalItems === 1 ? "" : "s"}</p>
         </div>
         {isOwnProfile && <span className="profile-owner-mark">Your profile</span>}
+      </section>
+      <section className="today-media" aria-labelledby="today-media-heading">
+        <div className="today-media-heading-row">
+          <h2 id="today-media-heading">What is {profile.username} into today?</h2>
+          <Link href={`/diary/${encodeURIComponent(profile.username)}`}>Diary</Link>
+        </div>
+        {todayPicks.length ? <DiaryChecklist initialEntries={todayDiaryEntries} editable={isOwnProfile} /> : <p className="today-media-empty">Nothing scheduled from active collections today.</p>}
       </section>
       <nav className="profile-tabs" aria-label="Profile sections"><a className="selected" href="#collections">Collections</a>{isOwnProfile && <a href="#create-collection">New collection</a>}</nav>
       <section className="profile-collections" id="collections">
@@ -62,5 +104,6 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
       </details>}
       <nav className="stage-links simple-footer profile-footer" aria-label="Profile navigation"><Link href="/">Home</Link></nav>
     </main>
+    </CoverPalette>
   );
 }
