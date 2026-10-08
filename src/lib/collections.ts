@@ -18,7 +18,7 @@ export function getCollectionAccess(collectionId: number, userId?: number) {
   const membership = userId === undefined ? undefined : database.prepare("SELECT role FROM collection_members WHERE collection_id = ? AND user_id = ?").get(collectionId, userId) as { role: "owner" | "member" } | undefined;
   const isOwner = collection.owner_id === userId || membership?.role === "owner";
   const isMember = membership !== undefined;
-  const canView = collection.visibility === "public" || isOwner || isMember || collection.system_key === "shared";
+  const canView = collection.visibility === "public" || isOwner || isMember || collection.system_key === "shared" || collection.system_key === "shared_songs";
   if (!canView) return null;
 
   return {

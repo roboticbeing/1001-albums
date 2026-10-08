@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getDatabase, getSharedCollectionId } from "@/lib/db";
+import { getDatabase, getSharedCollectionId, getSharedSongsCollectionId } from "@/lib/db";
 
 export async function PATCH(request: Request) {
   const user = await getCurrentUser();
@@ -16,5 +16,6 @@ export async function PATCH(request: Request) {
   if (existing) return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
   database.prepare("UPDATE users SET username = ?, username_confirmed = 1 WHERE id = ?").run(username, user.id);
   database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedCollectionId(), user.id);
+  database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedSongsCollectionId(), user.id);
   return NextResponse.json({ ok: true, username });
 }

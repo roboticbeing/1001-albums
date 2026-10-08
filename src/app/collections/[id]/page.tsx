@@ -3,7 +3,7 @@ import { CollectionBrowser, type CollectionAlbum } from "@/components/collection
 import { getCurrentUser } from "@/lib/auth";
 import { ensureCollectionDailyItems, getCollectionAccess } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
-import { getSpotifyAlbum } from "@/lib/spotify";
+import { getSpotifyAlbum, getSpotifyTrack } from "@/lib/spotify";
 
 type CollectionItemRow = {
   id: number;
@@ -30,7 +30,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
   const access = getCollectionAccess(collectionId, user?.id);
   if (!access) notFound();
   const mediaType = access.collection.media_type;
-  if (mediaType !== "album" && mediaType !== "book") notFound();
+  if (mediaType !== "album" && mediaType !== "book" && mediaType !== "song") notFound();
 
   const database = getDatabase();
   const today = new Date().toISOString().slice(0, 10);
@@ -83,7 +83,15 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
     const refreshed: Array<CollectionItemRow & { duration_ms: number | null }> = [];
     for (let start = 0; start < items.length; start += 3) {
       const batch = await Promise.all(items.slice(start, start + 3).map(async (item) => {
-        if (!item.provider_item_id || mediaType !== "album") return { ...item, duration_ms: null };
+        if (!item.provider_item_id || mediaType === "book") return { ...item, duration_ms: null };
+        if (mediaType === "song") {
+          const spotifyId = item.provider_item_id.replace(/^spotify:track:/, "");
+          const spotifyTrack = await getSpotifyTrack(spotifyId).catch(() => undefined);
+          if (!spotifyTrack) return { ...item, duration_ms: null };
+          const creator = spotifyTrack.artists.map((artist) => artist.name).join(", ") || item.creator;
+          if (creator !== item.creator) database.prepare("UPDATE collection_items SET creator = ? WHERE id = ? AND collection_id = ?").run(creator, item.id, collectionId);
+          return { ...item, creator, duration_ms: spotifyTrack.duration_ms };
+        }
         const spotifyAlbum = await getSpotifyAlbum(item.provider_item_id).catch(() => undefined);
         if (!spotifyAlbum) return { ...item, duration_ms: null };
         const creator = spotifyAlbum.artists.map((artist) => artist.name).join(", ") || item.creator;

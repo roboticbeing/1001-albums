@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export function CreateCollectionForm() {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [mediaType, setMediaType] = useState<"album" | "book">("album");
+  const [mediaType, setMediaType] = useState<"album" | "book" | "song">("album");
   const [visibility, setVisibility] = useState("public");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -34,9 +34,10 @@ export function CreateCollectionForm() {
       <label htmlFor="collection-name">Name</label>
       <input id="collection-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required />
       <label htmlFor="collection-media-type">Collection type</label>
-      <select id="collection-media-type" value={mediaType} onChange={(event) => setMediaType(event.target.value as "album" | "book")}>
+      <select id="collection-media-type" value={mediaType} onChange={(event) => setMediaType(event.target.value as "album" | "book" | "song")}>
         <option value="album">Albums</option>
         <option value="book">Books</option>
+        <option value="song">Songs</option>
       </select>
       <label htmlFor="collection-visibility">Visibility</label>
       <select id="collection-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value)}>

@@ -102,7 +102,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ us
                 {collection.latest_cover ? <span className="profile-collection-cover" role="img" aria-label={`${collection.name} artwork`} style={{ backgroundImage: `url(${collection.latest_cover})` }} /> : <span className="profile-collection-cover profile-collection-monogram" aria-hidden="true">{collection.name.slice(0, 1).toUpperCase()}</span>}
                 <span className="profile-collection-copy">
                   <strong>{collection.name}</strong>
-                  <span>{collection.item_count} {collection.media_type === "book" ? "books" : "albums"}</span>
+                  <span>{collection.item_count} {collection.media_type === "book" ? "books" : collection.media_type === "song" ? "songs" : "albums"}</span>
                 </span>
                 <span className={`profile-visibility profile-visibility-${collection.visibility}`}>{collection.visibility}</span>
               </Link>

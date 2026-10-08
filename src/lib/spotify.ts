@@ -12,8 +12,19 @@ type SpotifyAlbum = {
 
 type SpotifyTrackPage = { items: Array<{ duration_ms: number }>; next: string | null };
 
+export type SpotifyTrack = {
+  id: string;
+  name: string;
+  artists: Array<{ name: string }>;
+  album: { images: Array<{ url: string }>; release_date: string };
+  external_urls: { spotify: string };
+  duration_ms: number;
+  is_local?: boolean;
+};
+
 type SpotifySearchResponse = {
   albums?: { items: SpotifyAlbum[] };
+  tracks?: { items: SpotifyTrack[] };
 };
 
 let tokenCache: { accessToken: string; expiresAt: number } | undefined;
@@ -57,6 +68,37 @@ export async function searchSpotifyAlbums(query: string) {
   if (!searchResponse.ok) throw new Error("Spotify search failed. Try again in a moment.");
   const searchResult = await searchResponse.json() as SpotifySearchResponse;
   return (searchResult.albums?.items ?? []).filter((album) => album.album_type === "album");
+}
+
+export async function searchSpotifyTracks(query: string) {
+  const accessToken = await getSpotifyAccessToken();
+  if (!accessToken) throw new Error("Spotify authentication failed. Check your API credentials.");
+
+  const searchResponse = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=6`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+  if (!searchResponse.ok) throw new Error("Spotify search failed. Try again in a moment.");
+  const searchResult = await searchResponse.json() as SpotifySearchResponse;
+  return (searchResult.tracks?.items ?? []).filter((track) => !track.is_local);
+}
+
+export async function getSpotifyTrack(trackId: string) {
+  if (spotifyRetryAt > Date.now()) return undefined;
+  const accessToken = await getSpotifyAccessToken();
+  if (!accessToken) return undefined;
+  const response = await fetch(`https://api.spotify.com/v1/tracks/${encodeURIComponent(trackId)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("retry-after")) || 60;
+      spotifyRetryAt = Date.now() + retryAfter * 1000;
+    }
+    return undefined;
+  }
+  return await response.json() as SpotifyTrack;
 }
 
 export async function getSpotifyAlbum(albumId: string) {

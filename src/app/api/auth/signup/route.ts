@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSession, hashPassword, sessionCookieName } from "@/lib/auth";
-import { getDatabase, getSharedCollectionId } from "@/lib/db";
+import { getDatabase, getSharedCollectionId, getSharedSongsCollectionId } from "@/lib/db";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       .run(username, hashPassword(password));
     const userId = Number(result.lastInsertRowid);
     database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedCollectionId(), userId);
+    database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedSongsCollectionId(), userId);
     const session = createSession(userId);
     (await cookies()).set(sessionCookieName, session.token, {
       httpOnly: true,

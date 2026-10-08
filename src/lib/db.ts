@@ -195,6 +195,11 @@ function createSchema(connection: DatabaseSync) {
   `).run();
   const sharedCollection = connection.prepare("SELECT id FROM collections WHERE system_key = 'shared'").get() as { id: number };
   connection.prepare(`
+    INSERT OR IGNORE INTO collections (name, media_type, visibility, system_key)
+    VALUES ('Shared Songs', 'song', 'group', 'shared_songs')
+  `).run();
+  const sharedSongsCollection = connection.prepare("SELECT id FROM collections WHERE system_key = 'shared_songs'").get() as { id: number };
+  connection.prepare(`
     INSERT OR IGNORE INTO collection_items (id, collection_id, provider_item_id, title, creator, release_year, cover_url, external_url, added_by, why_added, created_at)
     SELECT id, ?, spotify_id, title, artist, release_year, cover_url, spotify_url, added_by, why_added, created_at FROM albums
   `).run(sharedCollection.id);
@@ -202,6 +207,10 @@ function createSchema(connection: DatabaseSync) {
     INSERT OR IGNORE INTO collection_members (collection_id, user_id, role)
     SELECT ?, id, 'member' FROM users
   `).run(sharedCollection.id);
+  connection.prepare(`
+    INSERT OR IGNORE INTO collection_members (collection_id, user_id, role)
+    SELECT ?, id, 'member' FROM users
+  `).run(sharedSongsCollection.id);
   connection.prepare(`
     INSERT OR IGNORE INTO collection_daily_items (collection_id, day, item_id, created_at)
     SELECT ?, day, album_id, created_at FROM daily_albums
@@ -232,4 +241,8 @@ export function getDatabase() {
 
 export function getSharedCollectionId() {
   return (getDatabase().prepare("SELECT id FROM collections WHERE system_key = 'shared'").get() as { id: number }).id;
+}
+
+export function getSharedSongsCollectionId() {
+  return (getDatabase().prepare("SELECT id FROM collections WHERE system_key = 'shared_songs'").get() as { id: number }).id;
 }
