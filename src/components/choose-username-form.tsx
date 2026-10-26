@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-export function ChooseUsernameForm({ suggestedUsername }: { suggestedUsername: string }) {
+export function ChooseUsernameForm({ suggestedUsername, returnTo = "/collection" }: { suggestedUsername: string; returnTo?: string }) {
   const router = useRouter();
   const [username, setUsername] = useState(suggestedUsername);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export function ChooseUsernameForm({ suggestedUsername }: { suggestedUsername: s
       setError(result?.error ?? "Could not save that username.");
       return;
     }
-    router.replace("/collection");
+    router.replace(returnTo);
     router.refresh();
   }
 

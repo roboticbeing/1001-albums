@@ -83,13 +83,13 @@ a { color: inherit; text-decoration: none; }
 .album-details { max-width: 560px; text-align: left; }
 .album-details h2, .collection-details h2 { border-bottom: 0; color: var(--foreground); font-family: "Times New Roman", Times, serif; font-size: clamp(26px, 3.8vw, 48px); font-weight: 400; letter-spacing: -.02em; line-height: 1.04; margin: 0 auto 14px; max-width: 100%; overflow-wrap: anywhere; padding-bottom: 0; text-wrap: balance; }
 /* Two lines sit between background stripes; the stripe below acts as the underline. */
-.album-details h2.long-title, .collection-details h2.long-title { display: -webkit-box; font-size: clamp(22px, 2.2vw, 28px); max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.collection-details h2.long-title { font-size: clamp(28px, 3vw, 38px); max-height: 3.12em; -webkit-line-clamp: 3; }
-.collection-details h2.extra-long-title { font-size: clamp(22px, 2.2vw, 28px); max-height: 2.08em; -webkit-line-clamp: 2; }
-.collection-page-archive .collection-details h2.extra-long-title { margin-bottom: 0; margin-top: 10px; }
-@media (max-width: 1100px) { .collection-details h2.extra-long-title { max-height: 3.12em; -webkit-line-clamp: 3; } }
+.album-details h2.long-title, .collection-details h2.long-title { font-size: clamp(22px, 2.2vw, 28px); overflow: hidden; }
+.album-details h2.long-title { display: -webkit-box; max-height: 2.08em; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.collection-details h2.long-title { display: flex; flex-direction: column; min-height: 2.08em; }
+.collection-details h2.long-title > span { display: -webkit-box; margin-top: auto; max-height: 2.08em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 1100px) { .collection-details h2.long-title { font-size: 22px; max-height: 3.12em; } .collection-details h2.long-title > span { max-height: 3.12em; -webkit-line-clamp: 3; } }
 .album-details h2.long-title { margin: -14px auto 14px; }
-.collection-details h2.long-title { margin-top: -4px; }
+.collection-details h2.long-title { margin-bottom: 2px; margin-top: 8px; }
 .collection-page-archive .collection-details h2:not(.long-title) { margin-top: clamp(19px, 1.5vw, 25px); }
 @media (max-width: 640px) { .collection-page-archive .collection-details h2:not(.long-title) { margin-top: 27px; } }
 .album-line, .collection-meta { color: var(--foreground); font-family: var(--font-geist-sans), sans-serif; font-size: 18px; font-weight: 400; margin: 0; }
@@ -142,12 +142,13 @@ a { color: inherit; text-decoration: none; }
 .star { background: none; border: 0; color: transparent; cursor: pointer; font-size: 27px; line-height: 1; padding: 0 2px; -webkit-text-stroke: 1px var(--star-color, var(--palette-3)); }
 .star.full { color: var(--star-color, var(--palette-3)); }
 .star.half { background: linear-gradient(90deg, var(--star-color, var(--palette-3)) 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; }
-.inline-review-form textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--foreground); font: inherit; padding: 10px; resize: vertical; scrollbar-color: var(--star-color, var(--palette-3)) transparent; scrollbar-width: thin; width: 100%; }
+.inline-review-form textarea { background: color-mix(in srgb, var(--palette-1) 22%, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--palette-3-readable, var(--palette-3)); font: inherit; padding: 10px; resize: vertical; scrollbar-color: var(--star-color, var(--palette-3)) transparent; scrollbar-width: thin; width: 100%; }
+.inline-review-form textarea::placeholder { color: var(--palette-3-readable, var(--muted)); opacity: 1; }
 .inline-review-form textarea::-webkit-scrollbar { width: 6px; }
 .inline-review-form textarea::-webkit-scrollbar-track { background: transparent; }
 .inline-review-form textarea::-webkit-scrollbar-thumb { background: var(--star-color, var(--palette-3)); border-radius: 999px; }
 .save-review { background: var(--foreground); border: 0; border-radius: 999px; color: var(--palette-1); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; padding: 7px 10px; }
-.save-review:disabled { cursor: not-allowed; opacity: .45; }
+.save-review:disabled { background: color-mix(in srgb, var(--foreground) 75%, var(--palette-1)); color: var(--palette-3-readable, var(--palette-1)); cursor: not-allowed; opacity: 1; }
 .inline-review-message { color: var(--foreground); font-size: 12px; grid-column: 2; grid-row: 2; line-height: 1.3; margin: 0; min-height: 16px; opacity: 0; text-align: center; }
 .inline-review-message.visible { opacity: 1; }
 .review-form { display: grid; gap: 10px; margin-top: 36px; }
@@ -375,12 +376,22 @@ a { color: inherit; text-decoration: none; }
 .album-runtime-inline { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; letter-spacing: .06em; text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); white-space: nowrap; }
 .collection-meta .album-runtime-inline { margin-left: 14px; }
 @media (max-width: 640px) { .album-line { justify-content: center; } .album-artist-year { white-space: normal; } }
-.archive-reviews { margin-top: 12px; max-height: 112px; overflow-y: auto; padding-top: 8px; }
-.archive-reviews article { margin-bottom: 7px; padding: 0 0 7px; }
+.archive-reviews { background: color-mix(in srgb, var(--palette-1) 80%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 34%, transparent); border-left: 3px solid var(--palette-3); border-radius: 8px; margin-top: 12px; max-height: 120px; overflow-y: auto; padding: 10px 12px 8px; scrollbar-color: var(--palette-3) transparent; scrollbar-width: thin; }
+.archive-reviews h3 { color: var(--foreground); display: table; font-size: 11px; letter-spacing: .08em; margin: 0 0 8px; text-transform: uppercase; }
+.archive-reviews article { background: color-mix(in srgb, #fff 86%, transparent); border: 1px solid color-mix(in srgb, #30252b 32%, transparent); border-radius: 6px; color: #30252b; margin-bottom: 12px; padding: 12px 14px; position: relative; }
+.archive-reviews article > * { position: relative; z-index: 1; }
+.archive-reviews article > * { position: relative; z-index: 1; }
 .archive-summary-inline { align-items: baseline; color: var(--palette-3-readable, var(--palette-3)); display: flex; flex-wrap: wrap; font-size: 11px; gap: 4px 12px; margin-top: 10px; }
 .archive-summary-inline strong { color: var(--foreground); }
-.archive-reviews article strong { color: var(--palette-3); font-size: 12px; }
-.archive-reviews article strong { color: var(--palette-3-readable, var(--palette-3)); font-size: 12px; }
+.archive-rating-stars { align-items: center; display: inline-flex; gap: 2px; line-height: 1; vertical-align: middle; }
+.archive-rating-star { color: transparent; font-size: 14px; line-height: 1; -webkit-text-stroke: 1px var(--palette-3-readable, var(--palette-3)); }
+.archive-rating-star.full { color: var(--palette-3-readable, var(--palette-3)); }
+.archive-rating-star.empty { opacity: .35; }
+.archive-rating-star.half { background: linear-gradient(90deg, var(--palette-3-readable, var(--palette-3)) 50%, transparent 50%); background-clip: text; -webkit-background-clip: text; }
+.archive-reviews article .archive-rating-stars { display: flex; margin-top: 4px; }
+.archive-reviews article strong { color: #30252b; font-size: 12px; }
+.archive-reviews article strong a { text-decoration: underline; text-underline-offset: 2px; }
+.archive-reviews article strong a:hover { color: var(--palette-3-readable, var(--palette-3)); }
 .collection-list { list-style: none; margin: 24px 0 0; padding: 0; }
 .collection-list li + li { border-top: 1px solid var(--line); }
 .collection-list a { align-items: center; display: flex; gap: 12px; justify-content: space-between; padding: 14px 0; }
@@ -424,7 +435,12 @@ a { color: inherit; text-decoration: none; }
 .remove-collection-item button { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; text-decoration: underline; }
 .remove-collection-item button:hover { color: var(--foreground); }
 .remove-collection-item small { color: #ffb4a5; max-width: 180px; text-align: right; }
-.invite-member-form { border-top: 1px solid var(--line); display: grid; gap: 8px; margin: 8px 0 22px; max-width: 420px; padding-top: 14px; }
+.invite-member { position: relative; }
+.invite-member > summary { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); cursor: pointer; display: flex; font-size: 10px; height: 32px; justify-content: center; list-style: none; padding: 0 8px; transition: background 140ms ease, color 140ms ease; }
+.invite-member > summary::-webkit-details-marker { display: none; }
+.invite-member > summary svg { fill: none; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 16px; }
+.invite-member > summary:hover, .invite-member[open] > summary { background: color-mix(in srgb, var(--palette-3) 30%, transparent); color: var(--foreground); }
+.invite-member-form { background: var(--palette-1); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 12px 28px rgba(0, 0, 0, .16); display: grid; gap: 8px; margin: 0; max-width: min(300px, calc(100vw - 32px)); padding: 12px; position: absolute; right: 0; top: calc(100% + 8px); width: 280px; z-index: 12; }
 .invite-member-form label { color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .invite-member-form div { display: flex; gap: 8px; }
 .invite-member-form input { background: transparent; border: 1px solid var(--line); color: var(--foreground); font: inherit; min-width: 0; padding: 8px; }
@@ -521,22 +537,22 @@ a { color: inherit; text-decoration: none; }
 .profile-collection-actions { align-items: center; display: flex; flex: 0 0 auto; gap: 7px; }
 .profile-collection-actions > .collection-action { border: 1px solid var(--line); color: var(--foreground); font-size: 10px; padding: 6px 8px; white-space: nowrap; }
 .profile-collection-actions > .collection-action:hover { border-color: var(--palette-3-readable, var(--palette-3)); }
-.profile-add-books { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: #171717; display: flex; height: 32px; justify-content: center; transition: background 140ms ease; width: 32px; }
-.profile-page .collection-list a.profile-add-books { display: grid; gap: 0; grid-template-columns: 1fr; padding: 0; place-items: center; }
-.profile-add-books:hover, .profile-add-books:focus-visible { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: #171717; }
-.profile-add-books:focus-visible, .collection-management > summary:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
-.profile-add-books > span { height: 14px; position: relative; width: 14px; }
-.profile-add-books > span::before, .profile-add-books > span::after { background: currentColor; border-radius: 1px; content: ""; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
-.profile-add-books > span::before { height: 1.5px; width: 13px; }
-.profile-add-books > span::after { height: 13px; width: 1.5px; }
+.profile-add-item { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); display: flex; height: 32px; justify-content: center; transition: background 140ms ease, color 140ms ease; width: 32px; }
+.profile-page .collection-list a.profile-add-item { display: grid; gap: 0; grid-template-columns: 1fr; padding: 0; place-items: center; }
+.profile-add-item:hover, .profile-add-item:focus-visible { background: color-mix(in srgb, var(--palette-3) 30%, transparent); color: var(--foreground); }
+.profile-add-item:focus-visible, .collection-management > summary:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
+.profile-add-item > span { height: 14px; position: relative; width: 14px; }
+.profile-add-item > span::before, .profile-add-item > span::after { background: currentColor; border-radius: 1px; content: ""; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.profile-add-item > span::before { height: 1.5px; width: 13px; }
+.profile-add-item > span::after { height: 13px; width: 1.5px; }
 .collection-management > summary svg { display: block; fill: none; flex: 0 0 16px; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; width: 16px; }
 .collection-management { position: relative; }
-.collection-management > summary { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; height: 32px; justify-content: center; list-style: none; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
-.collection-management > summary:hover, .collection-management[open] > summary { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: var(--foreground); }
+.collection-management > summary { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); cursor: pointer; display: flex; height: 32px; justify-content: center; list-style: none; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
+.collection-management > summary:hover, .collection-management[open] > summary { background: color-mix(in srgb, var(--palette-3) 30%, transparent); color: var(--foreground); }
 .collection-management > summary::-webkit-details-marker { display: none; }
 .collection-management-controls { align-items: center; display: flex; gap: 4px; }
-.collection-delete-icon { align-items: center; background: color-mix(in srgb, var(--palette-1) 35%, transparent); border: 1px solid transparent; border-radius: 5px; color: var(--palette-3-readable, var(--palette-3)); cursor: pointer; display: flex; height: 32px; justify-content: center; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
-.collection-delete-icon:hover, .collection-delete-icon:focus-visible { background: color-mix(in srgb, var(--palette-3) 24%, var(--palette-1)); color: var(--foreground); }
+.collection-delete-icon { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); cursor: pointer; display: flex; height: 32px; justify-content: center; padding: 0; transition: background 140ms ease, color 140ms ease; width: 32px; }
+.collection-delete-icon:hover, .collection-delete-icon:focus-visible { background: color-mix(in srgb, var(--palette-3) 30%, transparent); color: var(--foreground); }
 .collection-delete-icon:focus-visible { outline: 2px solid var(--palette-3-readable, var(--palette-3)); outline-offset: 2px; }
 .collection-delete-icon:disabled { cursor: wait; opacity: .5; }
 .collection-delete-icon svg { display: block; fill: none; height: 15px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; width: 15px; }
@@ -574,8 +590,8 @@ a { color: inherit; text-decoration: none; }
 .collection-controls { align-items: center; border-top: 0; color: var(--palette-3-readable, var(--palette-3)); display: flex; font-size: 11px; height: 42px; justify-content: center; margin-top: 12px; padding-top: 14px; position: relative; z-index: 2; }
 .collection-controls span, .collection-controls button { text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); }
 .album-runtime-inline { color: var(--palette-3-readable, var(--palette-3)); font-size: 11px; letter-spacing: .06em; text-shadow: var(--palette-3-text-shadow, 0 0 7px var(--palette-1), 0 0 7px var(--palette-1)); white-space: nowrap; }
-.archive-reviews article p { color: var(--foreground); font-size: 13px; line-height: 1.4; margin: 5px 0; }
-.archive-reviews article small { color: var(--muted); display: block; font-size: 11px; margin-top: 4px; }
+.archive-reviews article p { color: #30252b; font-size: 13px; line-height: 1.4; margin: 5px 0; }
+.archive-reviews article small { color: #544b52; display: block; font-size: 11px; margin-top: 4px; }
 .collection-delete { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 11px; margin-top: 18px; padding: 0; text-decoration: underline; }
 .collection-delete:hover { color: #8c263a; }
 @media (max-width: 640px) { .album-stage { height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; padding-left: 18px; padding-right: 18px; } .day-heading { line-height: 1.5; } .album-view { display: flex; flex: 0 0 auto; flex-direction: column; gap: 0; justify-content: flex-start; } .album-cover-link { justify-self: auto; width: min(84vw, 52vh, 390px); } .album-info { align-self: auto; margin-top: calc(clamp(16px, 3vh, 30px) - 8px); max-width: 100%; text-align: center; } .album-kicker { margin: 0 0 12px; position: static; text-align: center; transform: none; white-space: normal; } .album-details { max-width: 100%; text-align: center; } .review-layout { align-items: center; } .album-description { margin-bottom: 12px; } .inline-review-form { grid-template-columns: 1fr; max-width: 360px; width: 100%; } .rating-rail { grid-row: auto; } .star-rating { justify-content: center; } .inline-review-message { grid-column: auto; grid-row: auto; } }
@@ -635,8 +651,6 @@ body:has(.profile-page) {
 .profile-collection-copy strong { color: var(--foreground); font-size: 14px; }
 .profile-collection-copy > span, .profile-visibility { color: var(--muted); }
 .profile-visibility { border-color: var(--line); }
-.profile-add-books { background: transparent; border-color: var(--line); color: var(--foreground); }
-.profile-add-books:hover, .profile-add-books:focus-visible { background: color-mix(in srgb, var(--palette-3) 30%, transparent); color: var(--foreground); }
 .profile-empty { border-color: var(--line); color: var(--muted); }
 .profile-create summary { color: var(--palette-3-readable); }
 .profile-meta-line { align-items: baseline; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 14px; }

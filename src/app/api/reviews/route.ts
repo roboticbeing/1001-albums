@@ -31,5 +31,6 @@ export async function POST(request: Request) {
     WHERE collection_id = ? AND item_id = ?
     ON CONFLICT(user_id, collection_id, day, item_id) DO UPDATE SET status = 'done', updated_at = CURRENT_TIMESTAMP
   `).run(user.id, collectionId, item.id);
-  return NextResponse.json({ ok: true });
+  const rating = database.prepare("SELECT AVG(score) AS averageRating FROM collection_ratings WHERE item_id = ?").get(item.id) as { averageRating: number | null };
+  return NextResponse.json({ ok: true, review: { author: user.username, body: reviewBody, score }, averageRating: rating.averageRating });
 }

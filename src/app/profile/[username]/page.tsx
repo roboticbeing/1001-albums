@@ -4,6 +4,7 @@ import { CoverPalette } from "@/components/cover-palette";
 import { CollectionManagement } from "@/components/collection-management";
 import { CreateCollectionForm } from "@/components/create-collection-form";
 import { DiaryChecklist, type DiaryEntry } from "@/components/diary-checklist";
+import { InviteCollectionMemberForm } from "@/components/invite-collection-member-form";
 import { ProfilePictureForm } from "@/components/profile-picture-form";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureCollectionDailyItems } from "@/lib/collections";
@@ -157,7 +158,8 @@ export default async function UserProfilePage({ params, searchParams }: { params
           <ul className="collection-list">
             {collections.map((collection) => {
               const isCollectionOwner = collection.owner_id === profile.id || collection.profile_role === "owner";
-              const canAddBooks = collection.media_type === "book" && viewer && (collection.owner_id === viewer.id || (collection.visibility === "group" && collection.viewer_role !== null));
+              const canAddItems = Boolean(viewer && (collection.owner_id === viewer.id || (collection.visibility === "group" && collection.viewer_role !== null)));
+              const itemLabel = collection.media_type === "book" ? "books" : collection.media_type === "song" ? "songs" : "albums";
               return <li key={collection.id}>
                 <div className="profile-collection-row">
                   <Link href={`/collections/${collection.id}`}>
@@ -168,8 +170,9 @@ export default async function UserProfilePage({ params, searchParams }: { params
                     </span>
                     <span className={`profile-visibility profile-visibility-${collection.visibility}`}>{collection.visibility}</span>
                   </Link>
-                  {(isOwnProfile && isCollectionOwner || canAddBooks) && <div className="profile-collection-actions">
-                    {canAddBooks && <Link className="profile-add-books" href={`/add?collectionId=${collection.id}&mediaType=book`} aria-label="Add books" title="Add books"><span aria-hidden="true" /></Link>}
+                  {(isOwnProfile && isCollectionOwner || canAddItems) && <div className="profile-collection-actions">
+                    {canAddItems && <Link className="profile-add-item" href={`/add?collectionId=${collection.id}&mediaType=${collection.media_type}`} aria-label={`Add ${itemLabel}`} title={`Add ${itemLabel}`}><span aria-hidden="true" /></Link>}
+                    {isOwnProfile && isCollectionOwner && collection.visibility === "group" && <InviteCollectionMemberForm collectionId={collection.id} />}
                     {isOwnProfile && isCollectionOwner && <CollectionManagement collectionId={collection.id} initialName={collection.name} initialVisibility={collection.visibility} />}
                   </div>}
                 </div>

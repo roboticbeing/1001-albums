@@ -59,21 +59,27 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
   `).all(addedByFallback, collectionId) as CollectionItemRow[];
   const reviewRows = database.prepare(`
     SELECT collection_reviews.item_id, collection_reviews.id, collection_reviews.body,
+      collection_ratings.score AS score,
       COALESCE(users.username, 'Member') AS author, collection_comments.body AS comment_body,
       COALESCE(comment_users.username, 'Member') AS comment_author
     FROM collection_reviews
     LEFT JOIN users ON users.id = collection_reviews.user_id
+    LEFT JOIN collection_ratings ON collection_ratings.item_id = collection_reviews.item_id AND collection_ratings.user_id = collection_reviews.user_id
     LEFT JOIN collection_comments ON collection_comments.review_id = collection_reviews.id
     LEFT JOIN users AS comment_users ON comment_users.id = collection_comments.user_id
     WHERE collection_reviews.item_id IN (SELECT id FROM collection_items WHERE collection_id = ?)
     ORDER BY collection_reviews.created_at DESC, collection_comments.created_at ASC
-  `).all(collectionId) as Array<{ item_id: number; id: number; body: string; author: string; comment_body: string | null; comment_author: string }>;
+  `).all(collectionId) as Array<{ item_id: number; id: number; body: string; score: number | null; author: string; comment_body: string | null; comment_author: string }>;
   const reviewsByItem = new Map<number, CollectionAlbum["reviews"]>();
   for (const row of reviewRows) {
     const reviews = reviewsByItem.get(row.item_id) ?? [];
-    let review = reviews.find((item) => item.author === row.author && item.body === row.body);
+    const scorePrefix = row.score === null ? null : `${row.score}/5`;
+    const body = scorePrefix && row.body.startsWith(scorePrefix)
+      ? row.body.slice(scorePrefix.length).replace(/^ - /, "")
+      : row.body;
+    let review = reviews.find((item) => item.author === row.author);
     if (!review) {
-      review = { author: row.author, body: row.body, comments: [] };
+      review = { author: row.author, body, score: row.score, comments: [] };
       reviews.push(review);
     }
     if (row.comment_body) review.comments.push({ author: row.comment_author, body: row.comment_body });

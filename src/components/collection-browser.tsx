@@ -9,7 +9,7 @@ import { InlineReview } from "@/components/inline-review";
 import { InviteCollectionMemberForm } from "@/components/invite-collection-member-form";
 import { formatAlbumDuration } from "@/lib/duration";
 
-export type CollectionReview = { author: string; body: string; comments: Array<{ author: string; body: string }> };
+export type CollectionReview = { author: string; body: string; score: number | null; comments: Array<{ author: string; body: string }> };
 
 export type CollectionAlbum = {
   id: number | null;
@@ -31,6 +31,15 @@ function startsAWord(value: string, query: string) {
   const queryWords = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const valueWords = value.toLowerCase().split(/\s+/);
   return queryWords.length > 0 && queryWords.every((queryWord) => valueWords.some((valueWord) => valueWord.startsWith(queryWord)));
+}
+
+function RatingStars({ rating, label }: { rating: number; label: string }) {
+  const roundedRating = Math.max(0, Math.min(5, Math.round(rating * 2) / 2));
+  return <span className="archive-rating-stars" role="img" aria-label={label}>{Array.from({ length: 5 }, (_, index) => {
+    const value = roundedRating - index;
+    const fill = value >= 1 ? "full" : value >= 0.5 ? "half" : "empty";
+    return <span key={index} className={`archive-rating-star ${fill}`} aria-hidden="true">★</span>;
+  })}</span>;
 }
 
 export function CollectionBrowser({ albums, archive, selectedArchiveDay, collectionId, collectionName, mediaType, visibility, canAddItems, canReview, isOwner, profileUsername }: { albums: CollectionAlbum[]; archive: CollectionAlbum[]; selectedArchiveDay?: string; collectionId: number; collectionName: string; mediaType: string; visibility: string; canAddItems: boolean; canReview: boolean; isOwner: boolean; profileUsername?: string }) {
@@ -57,7 +66,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   const addItemButton = canAddItems && <Link className="collection-add-toggle" href={addItemHref} aria-label={`Add ${itemLabel}`} title={`Add ${itemLabel}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></Link>;
   const areReviewsExpanded = album?.id !== null && album?.id !== undefined && expandedReviewsFor === album.id;
   const archiveSummary = <div className={album?.whyAdded.trim() ? "archive-summary" : "archive-summary-inline"}>
-    <strong>{album?.averageRating == null ? "No ratings yet" : `${album.averageRating.toFixed(1)} / 5 average`}</strong>
+    <strong>{album?.averageRating == null ? "No ratings yet" : `${album.averageRating.toFixed(1).replace(/\.0$/, "")} / 5 average`}</strong>
     {album?.reviews.length ? <button type="button" aria-expanded={areReviewsExpanded} aria-controls={`archive-reviews-${album.id}`} onClick={() => setExpandedReviewsFor(areReviewsExpanded ? null : album.id)}>{album.reviews.length} review{album.reviews.length === 1 ? "" : "s"}</button> : <span>0 reviews</span>}
   </div>;
   const albumsByAuthor = spotlightAuthor ? [...collection, ...archivedCollection].filter((item) => item.addedBy === spotlightAuthor) : [];
@@ -102,6 +111,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
     setUserQuery("");
     setUserSearchOpen(false);
     setEditingDescription(false);
+    setExpandedReviewsFor(null);
     setIndex((current) => Math.max(0, Math.min(activeCollection.length - 1, current + step)));
   }
 
@@ -127,6 +137,24 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
     setCollection((current) => current.map((item) => item.id === album.id ? { ...item, whyAdded } : item));
     setArchivedCollection((current) => current.map((item) => item.id === album.id ? { ...item, whyAdded } : item));
     setEditingDescription(false);
+  }
+
+  function updateReview(savedReview: { author: string; body: string; score: number; averageRating: number | null }) {
+    if (album?.id === null || album?.id === undefined) return;
+    const update = (items: CollectionAlbum[]) => items.map((item) => {
+      if (item.id !== album.id) return item;
+      const existingReview = item.reviews.find((review) => review.author === savedReview.author);
+      const updatedReview = { author: savedReview.author, body: savedReview.body, score: savedReview.score, comments: existingReview?.comments ?? [] };
+      return {
+        ...item,
+        averageRating: savedReview.averageRating,
+        reviews: existingReview
+          ? item.reviews.map((review) => review.author === savedReview.author ? updatedReview : review)
+          : [...item.reviews, updatedReview],
+      };
+    });
+    setCollection(update);
+    setArchivedCollection(update);
   }
 
   async function deleteAlbum() {
@@ -216,8 +244,8 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
               <span className="collection-cover" role="img" aria-label={`${album.title} cover`} style={album.coverUrl ? { backgroundImage: `url(${album.coverUrl})` } : undefined} />
             </button>
           </div>
-          <div className={`collection-details${album.whyAdded.trim().length <= 50 ? " short-description" : ""}`}>
-            <h2 className={album.title.length > 55 ? "long-title extra-long-title" : album.title.length > 32 ? "long-title" : undefined}>{album.title}</h2>
+          <div key={album.id ?? album.title} className={`collection-details${album.whyAdded.trim().length <= 50 ? " short-description" : ""}`}>
+            <h2 className={album.title.length > 32 ? "long-title" : undefined}><span>{album.title}</span></h2>
             <p className="collection-meta"><span className={`album-artist-year${album.artist.length > 40 ? " long-artist" : ""}`}>{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</span>{mediaType !== "book" && <span className="album-runtime-inline" aria-label={album.durationMs === null ? `${mediaType === "song" ? "Track" : "Album"} length unavailable` : `${mediaType === "song" ? "Track" : "Album"} length ${durationLabel}`}>{durationLabel}</span>}</p>
             <div className="collection-attribution">
               <p className="collection-added">Added by <button type="button" className="collection-added-name" onClick={() => selectUser(album.addedBy)}>{album.addedBy}</button></p>
@@ -232,17 +260,25 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
                 </div>
                 {descriptionMessage && <p className="collection-description-message" role="status">{descriptionMessage}</p>}
               </form> : mode === "archive" && !album.whyAdded.trim() ? archiveSummary : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={mode === "archive" ? 100 : 240} className={`collection-description${mode === "archive" ? ` collection-description-rated collection-description-${album.whyAdded.trim().length <= 50 ? "short" : "long"}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && archiveSummary} />}
-              {mode === "archive" && canReview && album.id !== null && <InlineReview albumId={album.id} collectionId={collectionId} compact />}
+              {mode === "archive" && canReview && album.id !== null && <InlineReview albumId={album.id} collectionId={collectionId} compact onReviewSaved={updateReview} />}
+              {mode === "archive" && areReviewsExpanded && <section className="archive-reviews" id={`archive-reviews-${album.id}`} aria-labelledby={`archive-reviews-heading-${album.id}`}>
+                <h3 id={`archive-reviews-heading-${album.id}`}>Reviews</h3>
+                {album.reviews.map((review, reviewIndex) => <article key={`${review.author}-${reviewIndex}`}>
+                  <strong><Link href={`/profile/${encodeURIComponent(review.author)}`}>{review.author}</Link></strong>
+                  {review.score !== null && <RatingStars rating={review.score} label={`${review.score} out of 5`} />}
+                  <p>{review.body}</p>
+                  {review.comments.map((comment, commentIndex) => <small key={`${comment.author}-${commentIndex}`}>{comment.author}: {comment.body}</small>)}
+                </article>)}
+              </section>}
               <div className="collection-actions">
                 {mediaType !== "book" && album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : `Add ${mediaType === "song" ? "note" : "description"}`}</button>}
-                {mediaType !== "book" && isOwner && visibility === "group" && <InviteCollectionMemberForm collectionId={collectionId} />}
+                {isOwner && visibility === "group" && <InviteCollectionMemberForm collectionId={collectionId} />}
               </div>
             <div className="collection-controls">
               <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={`Previous ${mediaType}`}>←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label={`Next ${mediaType}`}>→</button>
             </div>
             <p className="collection-count">{String(index + 1).padStart(2, "0")} / {String(activeCollection.length).padStart(2, "0")}</p>
             {album.canDelete && mediaType !== "book" && <button className="collection-delete" type="button" onClick={deleteAlbum}>Delete {mediaType}</button>}
-            {mode === "archive" && areReviewsExpanded && <div className="archive-reviews" id={`archive-reviews-${album.id}`}>{album.reviews.map((review, reviewIndex) => <article key={`${review.author}-${reviewIndex}`}><strong>{review.author}</strong><p>{review.body}</p>{review.comments.map((comment, commentIndex) => <small key={`${comment.author}-${commentIndex}`}>{comment.author}: {comment.body}</small>)}</article>)}</div>}
           </div>
         </section>
         <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home <span aria-hidden="true">↗</span></Link>{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>

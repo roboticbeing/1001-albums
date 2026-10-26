@@ -115,6 +115,13 @@ function createSchema(connection: DatabaseSync) {
       PRIMARY KEY (collection_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS collection_invite_links (
+      token_hash TEXT PRIMARY KEY,
+      collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS collection_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createSession, hashPassword, sessionCookieName } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
+import { getSafeReturnTo } from "@/lib/redirect";
 
 export type OAuthProvider = "google" | "spotify";
 
@@ -71,6 +72,7 @@ function findOrCreateUser(provider: OAuthProvider, identity: ProviderIdentity) {
 export async function startOAuth(request: Request, provider: OAuthProvider) {
   const baseUrl = getBaseUrl(request, provider);
   const requestUrl = new URL(request.url);
+  const returnTo = getSafeReturnTo(requestUrl.searchParams.get("returnTo"));
   if (provider === "spotify" && requestUrl.origin !== baseUrl) {
     const canonicalUrl = new URL(request.url);
     const spotifyOrigin = new URL(baseUrl);
@@ -80,7 +82,12 @@ export async function startOAuth(request: Request, provider: OAuthProvider) {
   }
   const clientId = process.env[provider === "google" ? "GOOGLE_CLIENT_ID" : "SPOTIFY_CLIENT_ID"];
   const clientSecret = process.env[provider === "google" ? "GOOGLE_CLIENT_SECRET" : "SPOTIFY_CLIENT_SECRET"];
-  if (!clientId || !clientSecret) return NextResponse.redirect(new URL("/login?error=oauth_config", baseUrl));
+  if (!clientId || !clientSecret) {
+    const loginUrl = new URL("/login", baseUrl);
+    loginUrl.searchParams.set("error", "oauth_config");
+    loginUrl.searchParams.set("returnTo", returnTo);
+    return NextResponse.redirect(loginUrl);
+  }
 
   const state = randomBytes(32).toString("base64url");
   const callbackUrl = getCallbackUrl(baseUrl, provider);
@@ -94,13 +101,16 @@ export async function startOAuth(request: Request, provider: OAuthProvider) {
     ...(provider === "google" ? { prompt: "select_account" } : {}),
   }).toString();
 
-  (await cookies()).set(`${provider}_oauth_state`, state, {
+  const cookieStore = await cookies();
+  const cookieOptions = {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: 600,
     path: "/",
-  });
+  } as const;
+  cookieStore.set(`${provider}_oauth_state`, state, cookieOptions);
+  cookieStore.set(`${provider}_oauth_return_to`, returnTo, cookieOptions);
   return NextResponse.redirect(authorizationUrl);
 }
 
@@ -109,10 +119,14 @@ export async function finishOAuth(request: Request, provider: OAuthProvider) {
   const loginUrl = new URL("/login", baseUrl);
   const cookieStore = await cookies();
   const stateCookie = `${provider}_oauth_state`;
+  const returnToCookie = `${provider}_oauth_return_to`;
   const storedState = cookieStore.get(stateCookie)?.value;
+  const returnTo = getSafeReturnTo(cookieStore.get(returnToCookie)?.value);
   const callbackUrl = new URL(request.url);
   const state = callbackUrl.searchParams.get("state");
   cookieStore.delete(stateCookie);
+  cookieStore.delete(returnToCookie);
+  loginUrl.searchParams.set("returnTo", returnTo);
 
   if (callbackUrl.searchParams.has("error") || !state || state !== storedState) {
     loginUrl.searchParams.set("error", "oauth");
@@ -166,7 +180,8 @@ export async function finishOAuth(request: Request, provider: OAuthProvider) {
       maxAge: 60 * 60 * 24 * 30,
       path: "/",
     });
-    return NextResponse.redirect(new URL(user.username_confirmed ? "/collection" : "/profile/setup", baseUrl));
+    const destination = user.username_confirmed ? returnTo : `/profile/setup?returnTo=${encodeURIComponent(returnTo)}`;
+    return NextResponse.redirect(new URL(destination, baseUrl));
   } catch {
     loginUrl.searchParams.set("error", "oauth");
     return NextResponse.redirect(loginUrl);

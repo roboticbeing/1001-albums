@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 type AuthMode = "login" | "signup";
 
-export function AuthForm({ initialMode = "login", oauthError = false }: { initialMode?: AuthMode; oauthError?: boolean }) {
+export function AuthForm({ initialMode = "login", oauthError = false, returnTo = "/collection" }: { initialMode?: AuthMode; oauthError?: boolean; returnTo?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const isSignup = mode === "signup";
@@ -29,7 +29,7 @@ export function AuthForm({ initialMode = "login", oauthError = false }: { initia
         setError(result?.error ?? (isSignup ? "Could not create your account." : "Could not sign in."));
         return;
       }
-      router.push("/collection");
+      router.push(returnTo);
     } catch {
       setError("Could not reach the server. Try again.");
     } finally {
@@ -40,8 +40,8 @@ export function AuthForm({ initialMode = "login", oauthError = false }: { initia
   return (
     <>
       <div className="auth-providers">
-        <a className="auth-provider" href="/api/auth/google">Continue with Google</a>
-        <a className="auth-provider" href="/api/auth/spotify">Continue with Spotify</a>
+        <a className="auth-provider" href={`/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`}>Continue with Google</a>
+        <a className="auth-provider" href={`/api/auth/spotify?returnTo=${encodeURIComponent(returnTo)}`}>Continue with Spotify</a>
       </div>
       <p className="auth-divider"><span>or use username and password</span></p>
       <div className="auth-mode-switch" aria-label="Account access mode">

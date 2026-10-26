@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 
-export function InlineReview({ albumId, collectionId, compact = false }: { albumId?: number; collectionId?: number; compact?: boolean }) {
+export function InlineReview({ albumId, collectionId, compact = false, onReviewSaved }: { albumId?: number; collectionId?: number; compact?: boolean; onReviewSaved?: (review: { author: string; body: string; score: number; averageRating: number | null }) => void }) {
   const [score, setScore] = useState(0);
   const [hoverScore, setHoverScore] = useState(0);
   const [body, setBody] = useState("");
@@ -15,8 +15,13 @@ export function InlineReview({ albumId, collectionId, compact = false }: { album
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ albumId, collectionId, score, body }),
     });
-    const result = await response.json();
-    setMessage(response.ok ? "Review saved." : result.error ?? "Could not save your review.");
+    const result = await response.json() as { error?: string; review?: { author: string; body: string; score: number }; averageRating?: number | null };
+    if (response.ok) {
+      if (result.review) onReviewSaved?.({ ...result.review, averageRating: result.averageRating ?? null });
+      setMessage("Review saved.");
+    } else {
+      setMessage(result.error ?? "Could not save your review.");
+    }
   }
 
   return (

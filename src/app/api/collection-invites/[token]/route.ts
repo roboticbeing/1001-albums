@@ -1,0 +1,26 @@
+import { createHash } from "node:crypto";
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { getDatabase } from "@/lib/db";
+
+export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
+  const { token } = await context.params;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return NextResponse.json({ error: "This invite link is invalid." }, { status: 404 });
+
+  const returnTo = `/invite/${token}`;
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.redirect(new URL(`/login?returnTo=${encodeURIComponent(returnTo)}`, request.url), 303);
+
+  const database = getDatabase();
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const collection = database.prepare(`
+    SELECT collections.id
+    FROM collection_invite_links
+    JOIN collections ON collections.id = collection_invite_links.collection_id
+    WHERE collection_invite_links.token_hash = ? AND collections.visibility = 'group'
+  `).get(tokenHash) as { id: number } | undefined;
+  if (!collection) return NextResponse.json({ error: "This invite link is no longer valid." }, { status: 404 });
+
+  database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(collection.id, user.id);
+  return NextResponse.redirect(new URL(`/collections/${collection.id}`, request.url), 303);
+}
