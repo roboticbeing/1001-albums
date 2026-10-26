@@ -217,7 +217,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
             </button>
           </div>
           <div className={`collection-details${album.whyAdded.trim().length <= 50 ? " short-description" : ""}`}>
-            <h2 className={album.title.length > 32 ? "long-title" : undefined}>{album.title}</h2>
+            <h2 className={album.title.length > 55 ? "long-title extra-long-title" : album.title.length > 32 ? "long-title" : undefined}>{album.title}</h2>
             <p className="collection-meta"><span className={`album-artist-year${album.artist.length > 40 ? " long-artist" : ""}`}>{album.artist}{album.releaseYear ? `, ${album.releaseYear}` : ""}</span>{mediaType !== "book" && <span className="album-runtime-inline" aria-label={album.durationMs === null ? `${mediaType === "song" ? "Track" : "Album"} length unavailable` : `${mediaType === "song" ? "Track" : "Album"} length ${durationLabel}`}>{durationLabel}</span>}</p>
             <div className="collection-attribution">
               <p className="collection-added">Added by <button type="button" className="collection-added-name" onClick={() => selectUser(album.addedBy)}>{album.addedBy}</button></p>
@@ -231,7 +231,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
                   <button className="collection-action" type="button" onClick={() => { setEditingDescription(false); setDescriptionMessage(""); }}>Cancel</button>
                 </div>
                 {descriptionMessage && <p className="collection-description-message" role="status">{descriptionMessage}</p>}
-              </form> : mode === "archive" && !album.whyAdded.trim() ? archiveSummary : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={240} className={`collection-description${mode === "archive" ? ` collection-description-rated${album.whyAdded.trim().length <= 50 ? " collection-description-short" : ""}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && archiveSummary} />}
+              </form> : mode === "archive" && !album.whyAdded.trim() ? archiveSummary : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={mode === "archive" ? 100 : 240} className={`collection-description${mode === "archive" ? ` collection-description-rated collection-description-${album.whyAdded.trim().length <= 50 ? "short" : "long"}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && archiveSummary} />}
               {mode === "archive" && canReview && album.id !== null && <InlineReview albumId={album.id} collectionId={collectionId} compact />}
               <div className="collection-actions">
                 {mediaType !== "book" && album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : `Add ${mediaType === "song" ? "note" : "description"}`}</button>}

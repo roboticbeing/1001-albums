@@ -3,6 +3,7 @@ import { CollectionBrowser, type CollectionAlbum } from "@/components/collection
 import { getCurrentUser } from "@/lib/auth";
 import { ensureCollectionDailyItems, getCollectionAccess } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
+import { getLocalDateKey } from "@/lib/date";
 import { getSpotifyAlbum, getSpotifyTrack } from "@/lib/spotify";
 
 type CollectionItemRow = {
@@ -33,7 +34,7 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
   if (mediaType !== "album" && mediaType !== "book" && mediaType !== "song") notFound();
 
   const database = getDatabase();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   ensureCollectionDailyItems(database, collectionId, today);
   const query = await searchParams;
   const selectedArchiveDay = typeof query.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(query.day) ? query.day : undefined;

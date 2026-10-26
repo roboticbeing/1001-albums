@@ -8,6 +8,7 @@ import { DailyMediaPicker } from "@/components/daily-media-picker";
 import { ensureCollectionDailyItems } from "@/lib/collections";
 import { getDatabase, getSharedCollectionId, getSharedSongsCollectionId } from "@/lib/db";
 import { formatAlbumDuration, formatTrackDuration } from "@/lib/duration";
+import { getLocalDateKey } from "@/lib/date";
 import { getSpotifyAlbum, getSpotifyTrack, searchSpotifyTracks } from "@/lib/spotify";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -74,7 +75,7 @@ function getNextCollectionItem(database: ReturnType<typeof getDatabase>, collect
 
 function getTodaysAlbum(collectionId: number, preview = false): HomeAlbum {
   const database = getDatabase();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   if (!preview) ensureCollectionDailyItems(database, collectionId, today);
   const existing = database.prepare(`
     SELECT collection_items.id, collection_items.provider_item_id AS spotifyId, collection_items.title, collection_items.creator AS artist,
@@ -129,7 +130,7 @@ function getNextSong(database: ReturnType<typeof getDatabase>, collectionId: num
 
 function getTodaysSong(collectionId: number, preview = false): HomeAlbum | null {
   const database = getDatabase();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   if (!preview) ensureCollectionDailyItems(database, collectionId, today);
   const existing = database.prepare(`
     SELECT collection_items.id, REPLACE(collection_items.provider_item_id, 'spotify:track:', '') AS spotifyId,
@@ -151,7 +152,7 @@ function getTodaysSong(collectionId: number, preview = false): HomeAlbum | null 
 
 function getTodaysBook(collectionId: number, preview = false): HomeAlbum | null {
   const database = getDatabase();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   if (!preview) ensureCollectionDailyItems(database, collectionId, today);
   const existing = database.prepare(`
     SELECT collection_items.id, collection_items.provider_item_id AS spotifyId, collection_items.title,

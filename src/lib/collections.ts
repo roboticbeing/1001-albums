@@ -1,4 +1,5 @@
 import { getDatabase } from "@/lib/db";
+import { getLocalDateKey } from "@/lib/date";
 import type { DatabaseSync } from "node:sqlite";
 
 export type Collection = {
@@ -30,7 +31,7 @@ export function getCollectionAccess(collectionId: number, userId?: number) {
   };
 }
 
-export function ensureCollectionDailyItems(database: DatabaseSync, collectionId: number, today = new Date().toISOString().slice(0, 10)) {
+export function ensureCollectionDailyItems(database: DatabaseSync, collectionId: number, today = getLocalDateKey()) {
   const firstDay = (database.prepare("SELECT MIN(day) AS day FROM collection_daily_items WHERE collection_id = ?").get(collectionId) as { day: string | null }).day;
   if (!firstDay) {
     const item = database.prepare("SELECT id FROM collection_items WHERE collection_id = ? ORDER BY created_at, id LIMIT 1").get(collectionId) as { id: number } | undefined;

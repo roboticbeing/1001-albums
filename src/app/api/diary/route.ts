@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getCollectionAccess } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
+import { getLocalDateKey } from "@/lib/date";
 
 export async function PATCH(request: Request) {
   const user = await getCurrentUser();
@@ -16,7 +17,7 @@ export async function PATCH(request: Request) {
   if (!Number.isSafeInteger(collectionId) || collectionId < 1 || !Number.isSafeInteger(itemId) || itemId < 1) {
     return NextResponse.json({ error: "Invalid diary item." }, { status: 400 });
   }
-  if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day || day > new Date().toISOString().slice(0, 10)) {
+  if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day || day > getLocalDateKey()) {
     return NextResponse.json({ error: "Choose a scheduled day that has already started." }, { status: 400 });
   }
   if (status !== "done" && status !== "unfinished") return NextResponse.json({ error: "Choose done or unfinished." }, { status: 400 });

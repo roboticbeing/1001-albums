@@ -4,6 +4,7 @@ import { DiaryChecklist, type DiaryEntry } from "@/components/diary-checklist";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureCollectionDailyItems } from "@/lib/collections";
 import { getDatabase } from "@/lib/db";
+import { getLocalDateKey } from "@/lib/date";
 
 export default async function PublicDiaryPage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -12,7 +13,7 @@ export default async function PublicDiaryPage({ params }: { params: Promise<{ us
   const profile = database.prepare("SELECT id, username FROM users WHERE username = ? COLLATE NOCASE").get(username) as { id: number; username: string } | undefined;
   if (!profile) notFound();
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   const collections = database.prepare(`
     SELECT DISTINCT collections.id
     FROM collections
