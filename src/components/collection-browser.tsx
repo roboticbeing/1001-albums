@@ -222,7 +222,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
           <div className="collection-cover-area">
             <nav className={`collection-modes${mediaType === "book" ? " book-collection-modes" : ""}`} aria-label="Collection views">
               <button className={mode === "unchosen" ? "selected" : ""} type="button" onClick={() => selectMode("unchosen")}>{mediaType === "book" ? "To Read" : "To Listen"}</button>
-              <button className={mode === "archive" ? "selected" : ""} type="button" onClick={() => selectMode("archive")}>Archive</button>
+              <button className={mode === "archive" ? "selected" : ""} type="button" onClick={() => selectMode("archive")}>History</button>
               {addItemButton}
               <div className={`collection-user-search${userSearchOpen ? " open" : ""}`}>
                 <button className="collection-search-toggle" type="button" onClick={() => setUserSearchOpen((open) => !open)} aria-label={userSearchOpen ? "Close user search" : "Search users"} title={userSearchOpen ? "Close user search" : "Search users"}><svg className="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></button>

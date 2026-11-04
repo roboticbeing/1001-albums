@@ -36,7 +36,7 @@ export function DayScroller({ dates, archiveUrl }: DayScrollerProps) {
           <span>{currentDay.heading}</span>
         </button>
       </h1>
-      <nav className="day-menu" aria-label="Archive by listening day">
+      <nav className="day-menu" aria-label="History by listening day">
         {days.map((day) => <Link key={day.date} className={day.date === currentDay.date ? "day-option selected" : "day-option"} href={`${archiveUrl}?day=${day.date}`} aria-current={day.date === currentDay.date ? "date" : undefined}>
           <strong>{day.day}</strong><span>{day.label}</span>
         </Link>)}
