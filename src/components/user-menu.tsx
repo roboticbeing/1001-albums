@@ -64,7 +64,6 @@ export function UserMenu({ username, avatarUrl }: { username?: string; avatarUrl
         </> : <>
           <Link href="/login" onClick={() => setOpen(false)}>Sign in / Create account</Link>
           <Link href="/api/auth/google" onClick={() => setOpen(false)}>Continue with Google</Link>
-          <Link href="/api/auth/spotify" onClick={() => setOpen(false)}>Continue with Spotify</Link>
         </>}
         {error && <p role="alert">{error}</p>}
       </nav>}

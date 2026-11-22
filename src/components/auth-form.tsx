@@ -41,7 +41,6 @@ export function AuthForm({ initialMode = "login", oauthError = false, returnTo =
     <>
       <div className="auth-providers">
         <a className="auth-provider" href={`/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`}>Continue with Google</a>
-        <a className="auth-provider" href={`/api/auth/spotify?returnTo=${encodeURIComponent(returnTo)}`}>Continue with Spotify</a>
       </div>
       <p className="auth-divider"><span>or use username and password</span></p>
       <div className="auth-mode-switch" aria-label="Account access mode">
