@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
-export function CollectionManagement({ collectionId, initialName, initialVisibility }: { collectionId: number; initialName: string; initialVisibility: string }) {
+export function CollectionManagement({ collectionId, initialName, initialVisibility, initialJoinRule }: { collectionId: number; initialName: string; initialVisibility: string; initialJoinRule: "none" | "anyone" | "friends" | "invite_only" }) {
   const router = useRouter();
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [name, setName] = useState(initialName);
   const [visibility, setVisibility] = useState(initialVisibility);
+  const [joinRule, setJoinRule] = useState(initialJoinRule);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -18,7 +19,7 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
     const response = await fetch(`/api/collections/${collectionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, visibility }),
+      body: JSON.stringify({ name, visibility, joinRule }),
     });
     const result = await response.json().catch(() => null) as { error?: string } | null;
     setIsSaving(false);
@@ -48,6 +49,7 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
   function cancelEditing() {
     setName(initialName);
     setVisibility(initialVisibility);
+    setJoinRule(initialJoinRule);
     setError("");
     if (detailsRef.current) detailsRef.current.open = false;
   }
@@ -65,6 +67,13 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
           <select id={`collection-visibility-${collectionId}`} value={visibility} onChange={(event) => setVisibility(event.target.value)}>
             <option value="public">Public</option>
             <option value="private">Private</option>
+          </select>
+          <label htmlFor={`collection-join-policy-${collectionId}`}>Who can join?</label>
+          <select id={`collection-join-policy-${collectionId}`} value={joinRule} onChange={(event) => setJoinRule(event.target.value as "none" | "anyone" | "friends" | "invite_only")}>
+            <option value="none">No one</option>
+            <option value="anyone">Anyone</option>
+            <option value="friends">Friends only</option>
+            <option value="invite_only">Invite only</option>
           </select>
           {error && <p role="alert">{error}</p>}
           <div className="collection-management-actions">

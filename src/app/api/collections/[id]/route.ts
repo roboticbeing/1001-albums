@@ -22,11 +22,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const body = await request.json().catch(() => null);
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const visibility = body?.visibility;
+  const joinRule = body?.joinRule;
   if (name.length < 2 || name.length > 80) return NextResponse.json({ error: "Collection names must be 2 to 80 characters." }, { status: 400 });
   if (visibility !== "public" && visibility !== "private") return NextResponse.json({ error: "Choose public or private visibility." }, { status: 400 });
+  if (joinRule !== "none" && joinRule !== "anyone" && joinRule !== "friends" && joinRule !== "invite_only") return NextResponse.json({ error: "Choose who can join this collection." }, { status: 400 });
 
-  getDatabase().prepare("UPDATE collections SET name = ?, visibility = ? WHERE id = ?").run(name, visibility, owned.collectionId);
-  return NextResponse.json({ ok: true, name, visibility });
+  getDatabase().prepare("UPDATE collections SET name = ?, visibility = ?, join_rule = ? WHERE id = ?").run(name, visibility, joinRule, owned.collectionId);
+  return NextResponse.json({ ok: true, name, visibility, joinRule });
 }
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {

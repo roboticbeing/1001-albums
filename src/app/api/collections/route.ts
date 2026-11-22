@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   const database = getDatabase();
   const visibility = "public";
-  const result = database.prepare("INSERT INTO collections (name, media_type, visibility, owner_id) VALUES (?, ?, ?, ?)").run(name, mediaType, visibility, user.id);
+  const result = database.prepare("INSERT INTO collections (name, media_type, visibility, join_rule, owner_id) VALUES (?, ?, ?, 'invite_only', ?)").run(name, mediaType, visibility, user.id);
   const collectionId = Number(result.lastInsertRowid);
   database.prepare("INSERT INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'owner')").run(collectionId, user.id);
   return NextResponse.json({ collection: { id: collectionId, name, mediaType, visibility } }, { status: 201 });

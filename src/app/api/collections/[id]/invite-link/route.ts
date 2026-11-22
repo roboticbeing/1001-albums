@@ -13,6 +13,8 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   const access = getCollectionAccess(collectionId, user.id);
   if (!access) return NextResponse.json({ error: "Collection not found." }, { status: 404 });
   if (!access.isOwner || access.collection.system_key) return NextResponse.json({ error: "Only the owner of a collection can create invite links." }, { status: 403 });
+  if (access.collection.join_rule === "none") return NextResponse.json({ error: "This collection is not accepting new members." }, { status: 403 });
+  if (access.collection.join_rule === "invite_only") return NextResponse.json({ error: "This collection uses named invitations instead of invite links." }, { status: 403 });
 
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");

@@ -322,6 +322,11 @@ a { color: inherit; text-decoration: none; }
 .collection-page > * { position: relative; z-index: 1; }
 .collection-header { align-items: baseline; display: flex; gap: 48px; justify-content: center; margin: 0 auto; max-width: 1120px; padding: 0 8px 18px; width: 100%; }
 .collection-header-actions { align-items: center; display: flex; gap: 8px; }
+.collection-join-button { background: transparent; border: 1px solid var(--line); color: var(--foreground); cursor: pointer; font: inherit; font-size: 11px; padding: 7px 10px; }
+.collection-join-button:hover { border-color: var(--foreground); }
+.collection-join-button:disabled { cursor: wait; opacity: .6; }
+.join-collection-control { display: grid; gap: 4px; }
+.join-collection-error { color: #ffb4a5; font-size: 10px; }
 .collection-header a { font-size: 14px; font-weight: 700; }
 .collection-header span { color: var(--foreground); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .collection-cover-area { align-items: center; display: flex; flex-direction: column; gap: 24px; justify-self: end; transform: translateY(12px); }
@@ -616,6 +621,9 @@ a { color: inherit; text-decoration: none; }
 .collection-management-form label { color: var(--foreground); font-size: 10px; font-weight: 600; }
 .collection-management-form input, .collection-management-form select { background: color-mix(in srgb, var(--palette-1) 28%, transparent); border: 1px solid var(--line); color: var(--foreground); font: inherit; min-width: 0; padding: 7px 8px; }
 .collection-management-form option { background: var(--palette-1); color: var(--foreground); }
+.collection-management-toggle { align-items: center; display: flex; gap: 7px; }
+.collection-management-toggle input { accent-color: var(--palette-3); margin: 0; }
+.collection-management-toggle span { font-size: 10px; font-weight: 400; }
 .collection-management-form p { color: #ffb4a5; font-size: 10px; margin: 0; }
 .collection-management-actions button:first-child { border-color: transparent; margin-right: auto; }
 .collection-management-actions button:last-child { background: var(--foreground); border-color: var(--foreground); color: var(--palette-1); font-weight: 700; }

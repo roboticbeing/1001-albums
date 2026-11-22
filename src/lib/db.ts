@@ -123,6 +123,7 @@ function createSchema(connection: DatabaseSync) {
       media_type TEXT NOT NULL,
       visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public')),
       is_group INTEGER NOT NULL DEFAULT 0 CHECK (is_group IN (0, 1)),
+      join_rule TEXT NOT NULL DEFAULT 'invite_only' CHECK (join_rule IN ('none', 'anyone', 'friends', 'invite_only')),
       owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
       system_key TEXT UNIQUE,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -235,6 +236,15 @@ function createSchema(connection: DatabaseSync) {
     }
   }
   try { connection.exec("ALTER TABLE collections ADD COLUMN is_group INTEGER NOT NULL DEFAULT 0 CHECK (is_group IN (0, 1))"); } catch { /* Existing databases already have this column. */ }
+  const collectionColumns = connection.prepare("PRAGMA table_info(collections)").all() as Array<{ name: string }>;
+  if (!collectionColumns.some((column) => column.name === "join_rule")) {
+    connection.exec("ALTER TABLE collections ADD COLUMN join_rule TEXT NOT NULL DEFAULT 'invite_only' CHECK (join_rule IN ('none', 'anyone', 'friends', 'invite_only'))");
+    if (collectionColumns.some((column) => column.name === "join_policy")) {
+      connection.exec("UPDATE collections SET join_rule = CASE WHEN join_policy = 'anyone' THEN 'anyone' WHEN join_policy = 'friends' THEN 'friends' ELSE 'invite_only' END");
+    } else if (collectionColumns.some((column) => column.name === "allow_public_additions")) {
+      connection.exec("UPDATE collections SET join_rule = CASE WHEN allow_public_additions = 1 THEN 'anyone' ELSE 'invite_only' END");
+    }
+  }
   connection.prepare("UPDATE collections SET is_group = 1, visibility = CASE WHEN system_key IS NULL THEN 'private' ELSE 'public' END WHERE visibility = 'group'").run();
 
   connection.prepare(`

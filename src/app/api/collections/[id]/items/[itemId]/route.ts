@@ -32,10 +32,11 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   if (!Number.isSafeInteger(collectionId) || collectionId < 1 || !Number.isSafeInteger(itemId) || itemId < 1) return NextResponse.json({ error: "Choose a valid album and collection." }, { status: 400 });
   const access = getCollectionAccess(collectionId, user.id);
   if (!access) return NextResponse.json({ error: "Collection not found." }, { status: 404 });
-  if (!access.isOwner) return NextResponse.json({ error: "Only the collection owner can remove albums." }, { status: 403 });
   const database = getDatabase();
-  const item = database.prepare("SELECT id FROM collection_items WHERE id = ? AND collection_id = ?").get(itemId, collectionId);
+  const item = database.prepare("SELECT id, added_by FROM collection_items WHERE id = ? AND collection_id = ?").get(itemId, collectionId) as { id: number; added_by: number | null } | undefined;
   if (!item) return NextResponse.json({ error: "Album not found in this collection." }, { status: 404 });
+  const canRemove = access.isOwner || (item.added_by === user.id && (access.isMember || access.collection.visibility === "public"));
+  if (!canRemove) return NextResponse.json({ error: "You can only remove items you added." }, { status: 403 });
   database.prepare("DELETE FROM collection_items WHERE id = ? AND collection_id = ?").run(itemId, collectionId);
   return NextResponse.json({ ok: true });
 }

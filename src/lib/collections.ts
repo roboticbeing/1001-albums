@@ -8,13 +8,14 @@ export type Collection = {
   media_type: string;
   visibility: "private" | "public";
   is_group: number;
+  join_rule: "none" | "anyone" | "friends" | "invite_only";
   owner_id: number | null;
   system_key: string | null;
 };
 
 export function getCollectionAccess(collectionId: number, userId?: number) {
   const database = getDatabase();
-  const collection = database.prepare("SELECT id, name, media_type, visibility, is_group, owner_id, system_key FROM collections WHERE id = ?").get(collectionId) as Collection | undefined;
+  const collection = database.prepare("SELECT id, name, media_type, visibility, is_group, join_rule, owner_id, system_key FROM collections WHERE id = ?").get(collectionId) as Collection | undefined;
   if (!collection) return null;
 
   const membership = userId === undefined ? undefined : database.prepare("SELECT role FROM collection_members WHERE collection_id = ? AND user_id = ?").get(collectionId, userId) as { role: "owner" | "member" } | undefined;
@@ -22,12 +23,15 @@ export function getCollectionAccess(collectionId: number, userId?: number) {
   const isMember = membership !== undefined;
   const canView = collection.visibility === "public" || isOwner || (collection.is_group === 1 && isMember) || collection.system_key === "shared" || collection.system_key === "shared_songs";
   if (!canView) return null;
+  const friendIds = userId === undefined || collection.owner_id === null ? null : [Math.min(userId, collection.owner_id), Math.max(userId, collection.owner_id)];
+  const isFriend = friendIds ? Boolean(database.prepare("SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ?").get(...friendIds)) : false;
 
   return {
     collection,
     isOwner,
     isMember,
     canReview: isOwner || (collection.is_group === 1 && isMember),
+    canJoin: userId !== undefined && !isOwner && !isMember && collection.visibility === "public" && (collection.join_rule === "anyone" || (collection.join_rule === "friends" && isFriend)),
     canAddItems: isOwner || (collection.is_group === 1 && isMember),
   };
 }

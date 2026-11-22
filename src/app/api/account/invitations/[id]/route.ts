@@ -14,16 +14,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const database = getDatabase();
   const invitation = database.prepare(`
-    SELECT collection_invitations.id, collection_invitations.collection_id, collections.owner_id
+    SELECT collection_invitations.id, collection_invitations.collection_id, collections.owner_id,
+      collections.join_rule
     FROM collection_invitations
     JOIN collections ON collections.id = collection_invitations.collection_id
     WHERE collection_invitations.id = ? AND collection_invitations.invitee_id = ? AND collection_invitations.status = 'pending'
-  `).get(invitationId, user.id) as { id: number; collection_id: number; owner_id: number | null } | undefined;
+  `).get(invitationId, user.id) as { id: number; collection_id: number; owner_id: number | null; join_rule: "none" | "anyone" | "friends" | "invite_only" } | undefined;
   if (!invitation) return NextResponse.json({ error: "That invitation is no longer pending." }, { status: 404 });
 
   if (action === "decline") {
     database.prepare("UPDATE collection_invitations SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(invitationId);
     return NextResponse.json({ ok: true, action });
+  }
+
+  if (invitation.join_rule === "none") return NextResponse.json({ error: "This collection is not accepting new members." }, { status: 403 });
+  if (invitation.join_rule === "friends" && invitation.owner_id !== null) {
+    const firstUserId = Math.min(user.id, invitation.owner_id);
+    const secondUserId = Math.max(user.id, invitation.owner_id);
+    if (!database.prepare("SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ?").get(firstUserId, secondUserId)) {
+      return NextResponse.json({ error: "You are no longer friends with the inviter." }, { status: 403 });
+    }
   }
 
   database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(invitation.collection_id, user.id);

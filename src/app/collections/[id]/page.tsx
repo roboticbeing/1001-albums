@@ -119,7 +119,8 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
     coverUrl: item.cover_content_type || (mediaType === "book" && item.cover_url) ? `/api/collections/${collectionId}/items/${item.id}/cover` : item.cover_url,
     externalUrl: item.external_url,
     addedBy: item.added_by,
-    canDelete: access.isOwner,
+    canDelete: access.isOwner || (item.added_by_id === user?.id && (access.isMember || access.collection.visibility === "public")),
+    canEditDescription: access.isOwner,
     whyAdded: item.why_added ?? "",
     averageRating: item.average_rating,
     reviews: reviewsByItem.get(item.id) ?? [],
@@ -139,6 +140,8 @@ export default async function AlbumCollectionPage({ params, searchParams }: { pa
       collectionName={access.collection.name}
       mediaType={mediaType}
       visibility={access.collection.visibility}
+      joinRule={access.collection.join_rule}
+      canJoin={access.canJoin}
       canAddItems={access.canAddItems}
       canReview={access.canReview}
       isOwner={access.isOwner}

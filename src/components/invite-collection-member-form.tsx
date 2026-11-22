@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-export function InviteCollectionMemberForm({ collectionId }: { collectionId: number }) {
+export function InviteCollectionMemberForm({ collectionId, canCreateLink = true, joinRule = "anyone" }: { collectionId: number; canCreateLink?: boolean; joinRule?: "anyone" | "friends" }) {
   const [username, setUsername] = useState("");
   const [message, setMessage] = useState("");
   const [inviteLink, setInviteLink] = useState("");
@@ -37,11 +37,13 @@ export function InviteCollectionMemberForm({ collectionId }: { collectionId: num
 
     const link = new URL(result.path, window.location.origin).toString();
     setInviteLink(link);
+    const copiedMessage = joinRule === "friends" ? "Invite link copied. Only your friends can join." : "Invite link copied. Anyone with it can join.";
+    const manualCopyMessage = joinRule === "friends" ? "Select and copy this invite link. Only your friends can join." : "Select and copy this invite link. Anyone with it can join.";
     try {
       await navigator.clipboard.writeText(link);
-      setInviteLinkMessage("Invite link copied. Anyone with it can join.");
+      setInviteLinkMessage(copiedMessage);
     } catch {
-      setInviteLinkMessage("Select and copy this invite link. Anyone with it can join.");
+      setInviteLinkMessage(manualCopyMessage);
     }
   }
 
@@ -50,8 +52,8 @@ export function InviteCollectionMemberForm({ collectionId }: { collectionId: num
     <form className="invite-member-form" onSubmit={submit}>
       <label htmlFor={usernameInputId}>Invite a member</label>
       <div><input id={usernameInputId} value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="off" required /><button type="submit">Invite</button></div>
-      <button type="button" onClick={() => void copyInviteLink()} disabled={isCreatingLink}>{isCreatingLink ? "Creating link..." : "Copy invite link"}</button>
-      {inviteLink && <input className="invite-link-value" id={inviteLinkInputId} aria-label="Invite link" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} />}
+      {canCreateLink && <button type="button" onClick={() => void copyInviteLink()} disabled={isCreatingLink}>{isCreatingLink ? "Creating link..." : "Copy invite link"}</button>}
+      {canCreateLink && inviteLink && <input className="invite-link-value" id={inviteLinkInputId} aria-label="Invite link" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} />}
       <p role="status">{inviteLinkMessage || message}</p>
     </form>
   </details>;
