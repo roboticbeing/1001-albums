@@ -44,6 +44,25 @@ function createSchema(connection: DatabaseSync) {
       PRIMARY KEY (provider, provider_user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS friend_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CHECK (requester_id <> recipient_id),
+      UNIQUE (requester_id, recipient_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS friendships (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      friend_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CHECK (user_id < friend_id),
+      PRIMARY KEY (user_id, friend_id)
+    );
+
     CREATE TABLE IF NOT EXISTS albums (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       spotify_id TEXT UNIQUE,
@@ -88,7 +107,8 @@ function createSchema(connection: DatabaseSync) {
 
     CREATE TABLE IF NOT EXISTS settings (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      weekend_pause INTEGER NOT NULL DEFAULT 0 CHECK (weekend_pause IN (0, 1))
+      weekend_pause INTEGER NOT NULL DEFAULT 0 CHECK (weekend_pause IN (0, 1)),
+      collection_invite_policy TEXT NOT NULL DEFAULT 'all' CHECK (collection_invite_policy IN ('all', 'friends', 'none'))
     );
 
     CREATE TABLE IF NOT EXISTS daily_albums (
@@ -101,7 +121,8 @@ function createSchema(connection: DatabaseSync) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       media_type TEXT NOT NULL,
-      visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public', 'group')),
+      visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public')),
+      is_group INTEGER NOT NULL DEFAULT 0 CHECK (is_group IN (0, 1)),
       owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
       system_key TEXT UNIQUE,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -113,6 +134,17 @@ function createSchema(connection: DatabaseSync) {
       role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (collection_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS collection_invitations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      inviter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      invitee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (collection_id, invitee_id)
     );
 
     CREATE TABLE IF NOT EXISTS collection_invite_links (
@@ -195,15 +227,24 @@ function createSchema(connection: DatabaseSync) {
     try { connection.exec("ALTER TABLE users ADD COLUMN avatar_content_type TEXT"); } catch { /* Existing databases already have this column. */ }
     try { connection.exec("ALTER TABLE collection_items ADD COLUMN cover_data BLOB"); } catch { /* Existing databases already have this column. */ }
     try { connection.exec("ALTER TABLE collection_items ADD COLUMN cover_content_type TEXT CHECK (cover_content_type IN ('image/jpeg', 'image/png', 'image/webp'))"); } catch { /* Existing databases already have this column. */ }
+  const settingsColumns = connection.prepare("PRAGMA table_info(settings)").all() as Array<{ name: string }>;
+  if (!settingsColumns.some((column) => column.name === "collection_invite_policy")) {
+    connection.exec("ALTER TABLE settings ADD COLUMN collection_invite_policy TEXT NOT NULL DEFAULT 'all' CHECK (collection_invite_policy IN ('all', 'friends', 'none'))");
+    if (settingsColumns.some((column) => column.name === "allow_collection_invites")) {
+      connection.exec("UPDATE settings SET collection_invite_policy = CASE WHEN allow_collection_invites = 0 THEN 'none' ELSE 'all' END");
+    }
+  }
+  try { connection.exec("ALTER TABLE collections ADD COLUMN is_group INTEGER NOT NULL DEFAULT 0 CHECK (is_group IN (0, 1))"); } catch { /* Existing databases already have this column. */ }
+  connection.prepare("UPDATE collections SET is_group = 1, visibility = CASE WHEN system_key IS NULL THEN 'private' ELSE 'public' END WHERE visibility = 'group'").run();
 
   connection.prepare(`
-    INSERT OR IGNORE INTO collections (name, media_type, visibility, system_key)
-    VALUES ('Shared Group', 'album', 'group', 'shared')
+    INSERT OR IGNORE INTO collections (name, media_type, visibility, is_group, system_key)
+    VALUES ('Shared Group', 'album', 'public', 1, 'shared')
   `).run();
   const sharedCollection = connection.prepare("SELECT id FROM collections WHERE system_key = 'shared'").get() as { id: number };
   connection.prepare(`
-    INSERT OR IGNORE INTO collections (name, media_type, visibility, system_key)
-    VALUES ('Shared Songs', 'song', 'group', 'shared_songs')
+    INSERT OR IGNORE INTO collections (name, media_type, visibility, is_group, system_key)
+    VALUES ('Shared Songs', 'song', 'public', 1, 'shared_songs')
   `).run();
   const sharedSongsCollection = connection.prepare("SELECT id FROM collections WHERE system_key = 'shared_songs'").get() as { id: number };
   connection.prepare(`

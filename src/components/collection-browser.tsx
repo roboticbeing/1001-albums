@@ -202,7 +202,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
 
   if (!album) return (
     <main className="collection-page collection-empty-page">
-      <header className="collection-header"><Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>{isOwner && mediaType !== "book" && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}{addItemButton}</header>
+      <header className="collection-header"><Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>{isOwner && <div className="collection-header-actions"><CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} /><InviteCollectionMemberForm collectionId={collectionId} /></div>}{addItemButton}</header>
       <p className="collection-empty">{collection.length || archivedCollection.length ? `No ${mediaType} is selected.` : `This ${mediaType} collection is empty.`}</p>
       <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home</Link>{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>
     </main>
@@ -216,7 +216,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
       <main className={`collection-page${mode === "archive" ? " collection-page-archive" : ""}${mediaType === "book" ? " collection-page-book" : ""}`}>
         <header className="collection-header">
           <Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>
-          {isOwner && mediaType !== "book" && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}
+          {isOwner && <div className="collection-header-actions"><CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} /><InviteCollectionMemberForm collectionId={collectionId} /></div>}
         </header>
         <section className="collection-browser" aria-live="polite">
           <div className="collection-cover-area">
@@ -272,7 +272,6 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
               </section>}
               <div className="collection-actions">
                 {mediaType !== "book" && album.canDelete && <button className="collection-action" type="button" onClick={() => { setDescriptionDraft(album.whyAdded); setDescriptionMessage(""); setEditingDescription(true); }}>{album.whyAdded.trim() ? "Edit description" : `Add ${mediaType === "song" ? "note" : "description"}`}</button>}
-                {isOwner && visibility === "group" && <InviteCollectionMemberForm collectionId={collectionId} />}
               </div>
             <div className="collection-controls">
               <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={`Previous ${mediaType}`}>←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label={`Next ${mediaType}`}>→</button>

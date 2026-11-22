@@ -60,6 +60,8 @@ export function UserMenu({ username, avatarUrl }: { username?: string; avatarUrl
         {username ? <>
           <Link href={profileHref} onClick={() => setOpen(false)}>Profile</Link>
           <Link href={`${profileHref}#collections`} onClick={() => setOpen(false)}>My collections</Link>
+          <Link href="/feed" onClick={() => setOpen(false)}>Activity</Link>
+          <Link href="/settings" onClick={() => setOpen(false)}>Settings</Link>
           <button type="button" onClick={signOut}>Sign out</button>
         </> : <>
           <Link href="/login" onClick={() => setOpen(false)}>Sign in / Create account</Link>

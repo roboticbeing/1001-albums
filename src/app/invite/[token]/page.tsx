@@ -14,7 +14,7 @@ export default async function CollectionInvitePage({ params }: { params: Promise
     SELECT collections.id, collections.name, collections.media_type
     FROM collection_invite_links
     JOIN collections ON collections.id = collection_invite_links.collection_id
-    WHERE collection_invite_links.token_hash = ? AND collections.visibility = 'group'
+    WHERE collection_invite_links.token_hash = ?
   `).get(tokenHash) as { id: number; name: string; media_type: string } | undefined;
   if (!collection) notFound();
 
@@ -29,7 +29,7 @@ export default async function CollectionInvitePage({ params }: { params: Promise
     <main className="simple-page auth-page">
       <header className="simple-header"><Link href="/">Home</Link><span>Collection invite</span></header>
       <section className="auth-content">
-        <p className="section-label">GROUP COLLECTION</p>
+        <p className="section-label">COLLECTION INVITE</p>
         <h1>Join {collection.name}</h1>
         <p className="simple-copy">You’ve been invited to join this {mediaType} collection. Anyone with this invite link can join.</p>
         {!user ? <div className="auth-providers">

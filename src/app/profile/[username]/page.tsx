@@ -4,6 +4,7 @@ import { CoverPalette } from "@/components/cover-palette";
 import { CollectionManagement } from "@/components/collection-management";
 import { CreateCollectionForm } from "@/components/create-collection-form";
 import { DiaryChecklist, type DiaryEntry } from "@/components/diary-checklist";
+import { FriendRequestButton, type FriendRequestStatus } from "@/components/friend-request-button";
 import { InviteCollectionMemberForm } from "@/components/invite-collection-member-form";
 import { ProfilePictureForm } from "@/components/profile-picture-form";
 import { getCurrentUser } from "@/lib/auth";
@@ -26,7 +27,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
   const profileHref = `/profile/${encodeURIComponent(profile.username)}`;
 
   const collections = database.prepare(`
-    SELECT DISTINCT collections.id, collections.name, collections.media_type, collections.visibility, collections.owner_id,
+    SELECT DISTINCT collections.id, collections.name, collections.media_type, collections.visibility, collections.is_group, collections.owner_id,
       profile_members.role AS profile_role, viewer_members.role AS viewer_role,
       users.username AS owner_username, COALESCE(users.username, 'Shared') AS owner_name,
       (SELECT COUNT(*) FROM collection_items WHERE collection_items.collection_id = collections.id) AS item_count,
@@ -37,10 +38,24 @@ export default async function UserProfilePage({ params, searchParams }: { params
     LEFT JOIN collection_members AS profile_members ON profile_members.collection_id = collections.id AND profile_members.user_id = ?
     LEFT JOIN collection_members AS viewer_members ON viewer_members.collection_id = collections.id AND viewer_members.user_id = ?
     WHERE (collections.owner_id = ? OR profile_members.user_id IS NOT NULL)
-      AND (collections.visibility = 'public' OR collections.system_key = 'shared' OR collections.owner_id = ? OR viewer_members.user_id IS NOT NULL)
+      AND (collections.visibility = 'public' OR collections.system_key = 'shared' OR collections.owner_id = ? OR (collections.is_group = 1 AND viewer_members.user_id IS NOT NULL))
     ORDER BY CASE WHEN collections.system_key = 'shared' THEN 0 ELSE 1 END, collections.name COLLATE NOCASE
-  `).all(profile.id, viewer?.id ?? null, profile.id, viewer?.id ?? null) as Array<{ id: number; name: string; media_type: string; visibility: string; owner_id: number | null; profile_role: "owner" | "member" | null; viewer_role: "owner" | "member" | null; owner_username: string | null; owner_name: string; item_count: number; latest_cover: string | null }>;
+  `).all(profile.id, viewer?.id ?? null, profile.id, viewer?.id ?? null) as Array<{ id: number; name: string; media_type: string; visibility: string; is_group: number; owner_id: number | null; profile_role: "owner" | "member" | null; viewer_role: "owner" | "member" | null; owner_username: string | null; owner_name: string; item_count: number; latest_cover: string | null }>;
   const isOwnProfile = viewer?.id === profile.id;
+  let friendRequestStatus: FriendRequestStatus | undefined;
+  if (viewer && !isOwnProfile) {
+    const firstUserId = Math.min(viewer.id, profile.id);
+    const secondUserId = Math.max(viewer.id, profile.id);
+    if (database.prepare("SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ?").get(firstUserId, secondUserId)) {
+      friendRequestStatus = "friends";
+    } else if (database.prepare("SELECT 1 FROM friend_requests WHERE requester_id = ? AND recipient_id = ? AND status = 'pending'").get(viewer.id, profile.id)) {
+      friendRequestStatus = "sent";
+    } else if (database.prepare("SELECT 1 FROM friend_requests WHERE requester_id = ? AND recipient_id = ? AND status = 'pending'").get(profile.id, viewer.id)) {
+      friendRequestStatus = "incoming";
+    } else {
+      friendRequestStatus = "none";
+    }
+  }
   const avatarUrl = profile.avatar_content_type ? `/api/users/${encodeURIComponent(profile.username)}/avatar` : null;
   const today = getLocalDateKey();
   for (const collection of collections) ensureCollectionDailyItems(database, collection.id, today);
@@ -91,7 +106,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
         collections.visibility = 'public'
         OR collections.system_key IN ('shared', 'shared_songs')
         OR collections.owner_id = ?
-        OR EXISTS (SELECT 1 FROM collection_members WHERE collection_members.collection_id = collections.id AND collection_members.user_id = ?)
+        OR (collections.is_group = 1 AND EXISTS (SELECT 1 FROM collection_members WHERE collection_members.collection_id = collections.id AND collection_members.user_id = ?))
       )
     ORDER BY collection_reviews.updated_at DESC, collection_reviews.id DESC
   `).all(profile.id, viewer?.id ?? null, viewer?.id ?? null) as ProfileReviewRow[];
@@ -111,6 +126,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
               <Link href={`/diary/${encodeURIComponent(profile.username)}`}>Diary</Link>
             </nav>
           </div>
+          {friendRequestStatus && <FriendRequestButton username={profile.username} initialStatus={friendRequestStatus} />}
         </div>
       </section>
       <div className={`profile-content-grid profile-content-view-${profileView}`}>
@@ -158,7 +174,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
           <ul className="collection-list">
             {collections.map((collection) => {
               const isCollectionOwner = collection.owner_id === profile.id || collection.profile_role === "owner";
-              const canAddItems = Boolean(viewer && (collection.owner_id === viewer.id || (collection.visibility === "group" && collection.viewer_role !== null)));
+              const canAddItems = Boolean(viewer && (collection.owner_id === viewer.id || (collection.is_group === 1 && collection.viewer_role !== null)));
               const itemLabel = collection.media_type === "book" ? "books" : collection.media_type === "song" ? "songs" : "albums";
               return <li key={collection.id}>
                 <div className="profile-collection-row">
@@ -168,11 +184,11 @@ export default async function UserProfilePage({ params, searchParams }: { params
                       <strong>{collection.name}</strong>
                       <span>{collection.item_count} {collection.media_type === "book" ? "books" : collection.media_type === "song" ? "songs" : "albums"}</span>
                     </span>
-                    <span className={`profile-visibility profile-visibility-${collection.visibility}`}>{collection.visibility}</span>
+                    <span className={`profile-visibility profile-visibility-${collection.visibility}`}>{collection.is_group === 1 ? `Group · ${collection.visibility}` : collection.visibility}</span>
                   </Link>
                   {(isOwnProfile && isCollectionOwner || canAddItems) && <div className="profile-collection-actions">
                     {canAddItems && <Link className="profile-add-item" href={`/add?collectionId=${collection.id}&mediaType=${collection.media_type}`} aria-label={`Add ${itemLabel}`} title={`Add ${itemLabel}`}><span aria-hidden="true" /></Link>}
-                    {isOwnProfile && isCollectionOwner && collection.visibility === "group" && <InviteCollectionMemberForm collectionId={collection.id} />}
+                    {isOwnProfile && isCollectionOwner && <InviteCollectionMemberForm collectionId={collection.id} />}
                     {isOwnProfile && isCollectionOwner && <CollectionManagement collectionId={collection.id} initialName={collection.name} initialVisibility={collection.visibility} />}
                   </div>}
                 </div>

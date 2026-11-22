@@ -20,7 +20,7 @@ export default async function PublicDiaryPage({ params }: { params: Promise<{ us
     LEFT JOIN collection_members AS profile_members ON profile_members.collection_id = collections.id AND profile_members.user_id = ?
     LEFT JOIN collection_members AS viewer_members ON viewer_members.collection_id = collections.id AND viewer_members.user_id = ?
     WHERE (collections.owner_id = ? OR profile_members.user_id IS NOT NULL)
-      AND (collections.visibility = 'public' OR collections.system_key = 'shared' OR collections.owner_id = ? OR viewer_members.user_id IS NOT NULL)
+      AND (collections.visibility = 'public' OR collections.system_key = 'shared' OR collections.owner_id = ? OR (collections.is_group = 1 AND viewer_members.user_id IS NOT NULL))
   `).all(profile.id, viewer?.id ?? null, profile.id, viewer?.id ?? null) as Array<{ id: number }>;
   for (const collection of collections) ensureCollectionDailyItems(database, collection.id, today);
 

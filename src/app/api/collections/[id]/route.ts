@@ -23,7 +23,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const visibility = body?.visibility;
   if (name.length < 2 || name.length > 80) return NextResponse.json({ error: "Collection names must be 2 to 80 characters." }, { status: 400 });
-  if (visibility !== "public" && visibility !== "private" && visibility !== "group") return NextResponse.json({ error: "Choose a valid visibility." }, { status: 400 });
+  if (visibility !== "public" && visibility !== "private") return NextResponse.json({ error: "Choose public or private visibility." }, { status: 400 });
 
   getDatabase().prepare("UPDATE collections SET name = ?, visibility = ? WHERE id = ?").run(name, visibility, owned.collectionId);
   return NextResponse.json({ ok: true, name, visibility });

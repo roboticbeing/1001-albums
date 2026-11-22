@@ -65,7 +65,6 @@ export function CollectionManagement({ collectionId, initialName, initialVisibil
           <select id={`collection-visibility-${collectionId}`} value={visibility} onChange={(event) => setVisibility(event.target.value)}>
             <option value="public">Public</option>
             <option value="private">Private</option>
-            <option value="group">Group</option>
           </select>
           {error && <p role="alert">{error}</p>}
           <div className="collection-management-actions">

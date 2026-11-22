@@ -20,7 +20,7 @@ export function InviteCollectionMemberForm({ collectionId }: { collectionId: num
       body: JSON.stringify({ username }),
     });
     const result = await response.json().catch(() => null) as { error?: string } | null;
-    setMessage(response.ok ? `${username} can now contribute.` : result?.error ?? "Could not invite that member.");
+    setMessage(response.ok ? "Invitation request sent." : result?.error ?? "Could not invite that member.");
     if (response.ok) setUsername("");
   }
 

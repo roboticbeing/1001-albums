@@ -6,28 +6,29 @@ export type Collection = {
   id: number;
   name: string;
   media_type: string;
-  visibility: "private" | "public" | "group";
+  visibility: "private" | "public";
+  is_group: number;
   owner_id: number | null;
   system_key: string | null;
 };
 
 export function getCollectionAccess(collectionId: number, userId?: number) {
   const database = getDatabase();
-  const collection = database.prepare("SELECT id, name, media_type, visibility, owner_id, system_key FROM collections WHERE id = ?").get(collectionId) as Collection | undefined;
+  const collection = database.prepare("SELECT id, name, media_type, visibility, is_group, owner_id, system_key FROM collections WHERE id = ?").get(collectionId) as Collection | undefined;
   if (!collection) return null;
 
   const membership = userId === undefined ? undefined : database.prepare("SELECT role FROM collection_members WHERE collection_id = ? AND user_id = ?").get(collectionId, userId) as { role: "owner" | "member" } | undefined;
   const isOwner = collection.owner_id === userId || membership?.role === "owner";
   const isMember = membership !== undefined;
-  const canView = collection.visibility === "public" || isOwner || isMember || collection.system_key === "shared" || collection.system_key === "shared_songs";
+  const canView = collection.visibility === "public" || isOwner || (collection.is_group === 1 && isMember) || collection.system_key === "shared" || collection.system_key === "shared_songs";
   if (!canView) return null;
 
   return {
     collection,
     isOwner,
     isMember,
-    canReview: isOwner || isMember,
-    canAddItems: isOwner || (collection.visibility === "group" && isMember),
+    canReview: isOwner || (collection.is_group === 1 && isMember),
+    canAddItems: isOwner || (collection.is_group === 1 && isMember),
   };
 }
 

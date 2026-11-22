@@ -12,10 +12,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   if (!Number.isSafeInteger(collectionId) || collectionId < 1) return NextResponse.json({ error: "Choose a valid collection." }, { status: 400 });
   const access = getCollectionAccess(collectionId, user.id);
   if (!access) return NextResponse.json({ error: "Collection not found." }, { status: 404 });
-  if (!access.isOwner || access.collection.visibility !== "group") return NextResponse.json({ error: "Only the owner of a group collection can create invite links." }, { status: 403 });
+  if (!access.isOwner || access.collection.system_key) return NextResponse.json({ error: "Only the owner of a collection can create invite links." }, { status: 403 });
 
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  getDatabase().prepare("INSERT INTO collection_invite_links (token_hash, collection_id, created_by) VALUES (?, ?, ?)").run(tokenHash, collectionId, user.id);
+  const database = getDatabase();
+  database.prepare("INSERT INTO collection_invite_links (token_hash, collection_id, created_by) VALUES (?, ?, ?)").run(tokenHash, collectionId, user.id);
   return NextResponse.json({ path: `/invite/${token}` });
 }
