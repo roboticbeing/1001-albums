@@ -213,7 +213,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
     : null;
   return (
     <CoverPalette imageUrl={album.coverUrl}>
-      <main className={`collection-page${mode === "archive" ? " collection-page-archive" : ""}`}>
+      <main className={`collection-page${mode === "archive" ? " collection-page-archive" : ""}${mediaType === "book" ? " collection-page-book" : ""}`}>
         <header className="collection-header">
           <Link href="/">Home</Link><span>{collectionName === "Shared Group" ? "The collection" : collectionName}</span>
           {isOwner && mediaType !== "book" && <CollectionManagement collectionId={collectionId} initialName={collectionName} initialVisibility={visibility} />}
