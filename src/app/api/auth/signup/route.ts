@@ -18,8 +18,8 @@ export async function POST(request: Request) {
   try {
     const database = getDatabase();
     const result = database
-      .prepare("INSERT INTO users (username, password_hash) VALUES (?, ?)")
-      .run(username, hashPassword(password));
+      .prepare("INSERT INTO users (username, display_name, password_hash, username_confirmed) VALUES (?, ?, ?, 0)")
+      .run(username, username, hashPassword(password));
     const userId = Number(result.lastInsertRowid);
     database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedCollectionId(), userId);
     database.prepare("INSERT OR IGNORE INTO collection_members (collection_id, user_id, role) VALUES (?, ?, 'member')").run(getSharedSongsCollectionId(), userId);

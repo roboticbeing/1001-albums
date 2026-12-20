@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChooseUsernameForm } from "@/components/choose-username-form";
+import { ProfilePictureForm } from "@/components/profile-picture-form";
 import { getCurrentUser } from "@/lib/auth";
 import { getSafeReturnTo } from "@/lib/redirect";
 
@@ -16,9 +17,10 @@ export default async function ChooseUsernamePage({ searchParams }: { searchParam
       <header className="simple-header"><Link href="/">Home</Link><span>Profile</span></header>
       <section className="auth-content">
         <p className="section-label">ONE LAST STEP</p>
-        <h1>Choose a username</h1>
-        <p className="simple-copy">This is how you’ll appear in collections. Usernames use 3-24 letters, numbers, or underscores.</p>
-        <ChooseUsernameForm suggestedUsername={user.username} returnTo={returnTo} />
+        <h1>Set up your profile</h1>
+        <p className="simple-copy">Choose how you’ll appear, then add a profile picture if you’d like.</p>
+        <div className="profile-setup-avatar"><ProfilePictureForm username={user.username} hasPicture={Boolean(user.avatar_content_type)} /></div>
+        <ChooseUsernameForm suggestedUsername={user.username} suggestedDisplayName={user.display_name || user.username} returnTo={returnTo} />
       </section>
     </main>
   );

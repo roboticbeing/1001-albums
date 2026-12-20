@@ -61,8 +61,9 @@ function findOrCreateUser(provider: OAuthProvider, identity: ProviderIdentity) {
   if (existing) return existing;
 
   const username = createUsername(database, provider, identity);
-  const result = database.prepare("INSERT INTO users (username, password_hash, username_confirmed) VALUES (?, ?, 0)")
-    .run(username, hashPassword(randomBytes(32).toString("base64url")));
+  const displayName = (identity.displayName || identity.email?.split("@")[0] || username).trim().slice(0, 50);
+  const result = database.prepare("INSERT INTO users (username, display_name, password_hash, username_confirmed) VALUES (?, ?, ?, 0)")
+    .run(username, displayName || username, hashPassword(randomBytes(32).toString("base64url")));
   const userId = Number(result.lastInsertRowid);
   database.prepare("INSERT INTO oauth_accounts (provider, provider_user_id, user_id, email) VALUES (?, ?, ?, ?)")
     .run(provider, identity.id, userId, identity.email);

@@ -38,7 +38,7 @@ export function deleteSession(token: string) {
 
 export function getUserWithPassword(username: string) {
   return getDatabase()
-    .prepare("SELECT id, username, password_hash, created_at, username_confirmed, avatar_content_type FROM users WHERE username = ?")
+    .prepare("SELECT id, username, display_name, password_hash, created_at, username_confirmed, avatar_content_type FROM users WHERE username = ?")
     .get(username) as (User & { password_hash: string }) | undefined;
 }
 
@@ -48,7 +48,7 @@ export async function getCurrentUser() {
 
   return getDatabase()
     .prepare(
-      `SELECT users.id, users.username, users.created_at, users.username_confirmed, users.avatar_content_type
+      `SELECT users.id, users.username, users.display_name, users.created_at, users.username_confirmed, users.avatar_content_type
        FROM sessions JOIN users ON users.id = sessions.user_id
        WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
     )

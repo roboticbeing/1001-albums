@@ -23,7 +23,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
   const profileView = requestedView === "reviews" || requestedView === "collections" ? requestedView : "today";
   const viewer = await getCurrentUser();
   const database = getDatabase();
-  const profile = database.prepare("SELECT id, username, avatar_content_type FROM users WHERE username = ? COLLATE NOCASE").get(username) as { id: number; username: string; avatar_content_type: string | null } | undefined;
+  const profile = database.prepare("SELECT id, username, display_name, avatar_content_type FROM users WHERE username = ? COLLATE NOCASE").get(username) as { id: number; username: string; display_name: string; avatar_content_type: string | null } | undefined;
   if (!profile) notFound();
   const profileHref = `/profile/${encodeURIComponent(profile.username)}`;
 
@@ -119,7 +119,7 @@ export default async function UserProfilePage({ params, searchParams }: { params
       <section className="profile-masthead">
         {isOwnProfile ? <ProfilePictureForm username={profile.username} hasPicture={Boolean(profile.avatar_content_type)} /> : <span className={`profile-avatar${profile.avatar_content_type ? " has-image" : ""}`} aria-hidden="true" style={profile.avatar_content_type ? { backgroundImage: `url(/api/users/${encodeURIComponent(profile.username)}/avatar)` } : undefined}>{!profile.avatar_content_type && profile.username.slice(0, 1).toUpperCase()}</span>}
         <div className="profile-identity">
-          <h1><Link href={profileHref}>{profile.username}</Link></h1>
+          <h1><Link href={profileHref}>{profile.display_name || profile.username}</Link></h1>
           <div className="profile-meta-line">
             <p className="profile-summary"><Link href={`${profileHref}?view=collections`} aria-current={profileView === "collections" ? "page" : undefined}>{collections.length} collection{collections.length === 1 ? "" : "s"}</Link><span aria-hidden="true">·</span></p>
             <nav className="profile-inline-nav" aria-label={`${profile.username} profile sections`}>
