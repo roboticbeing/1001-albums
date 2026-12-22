@@ -9,11 +9,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="simple-page auth-page">
       <header className="simple-header"><Link href="/">Home</Link><span>Account</span></header>
-      <section className="auth-content">
-        <p className="section-label">1001 ALBUMS</p>
-        <h1>Your account</h1>
-        <p className="simple-copy">Sign in or create an account to manage your collections.</p>
-        <AuthForm initialMode={initialMode} oauthError={Boolean(params.error)} returnTo={returnTo} />
+      <section className="auth-content auth-layout">
+        <div className="auth-intro">
+          <h1>Your account</h1>
+          <p className="simple-copy">Sign in or create an account to keep listening, reading, and sharing with your collection.</p>
+        </div>
+        <div className="auth-panel">
+          <AuthForm initialMode={initialMode} oauthError={Boolean(params.error)} returnTo={returnTo} />
+        </div>
       </section>
       <nav className="simple-footer stage-links" aria-label="Account navigation">
         <Link href="/">Home</Link>

@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "1001 Albums",
-  description: "One shared album, every day.",
+  title: "Collection",
+  description: "A shared media collection.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

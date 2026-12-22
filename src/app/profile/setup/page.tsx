@@ -15,12 +15,20 @@ export default async function ChooseUsernamePage({ searchParams }: { searchParam
   return (
     <main className="simple-page auth-page">
       <header className="simple-header"><Link href="/">Home</Link><span>Profile</span></header>
-      <section className="auth-content">
-        <p className="section-label">ONE LAST STEP</p>
-        <h1>Set up your profile</h1>
-        <p className="simple-copy">Choose how you’ll appear, then add a profile picture if you’d like.</p>
-        <div className="profile-setup-avatar"><ProfilePictureForm username={user.username} hasPicture={Boolean(user.avatar_content_type)} /></div>
-        <ChooseUsernameForm suggestedUsername={user.username} suggestedDisplayName={user.display_name || user.username} returnTo={returnTo} />
+      <section className="auth-content profile-setup-layout">
+        <div className="profile-setup-heading">
+          <p className="section-label">ONE LAST STEP</p>
+          <h1>Set up your profile</h1>
+          <p className="simple-copy">Choose how you’ll appear to the people you share collections with.</p>
+        </div>
+        <div className="profile-setup-card">
+          <div className="profile-setup-avatar">
+            <ProfilePictureForm username={user.username} hasPicture={Boolean(user.avatar_content_type)} />
+            <p>Profile picture</p>
+            <small>Optional</small>
+          </div>
+          <ChooseUsernameForm suggestedUsername={user.username} suggestedDisplayName={user.display_name || user.username} returnTo={returnTo} />
+        </div>
       </section>
     </main>
   );
