@@ -38,27 +38,24 @@ export function getCollectionAccess(collectionId: number, userId?: number) {
 
 export function ensureCollectionDailyItems(database: DatabaseSync, collectionId: number, today = getLocalDateKey()) {
   const firstDay = (database.prepare("SELECT MIN(day) AS day FROM collection_daily_items WHERE collection_id = ?").get(collectionId) as { day: string | null }).day;
-  if (!firstDay) {
-    const item = database.prepare("SELECT id FROM collection_items WHERE collection_id = ? ORDER BY created_at, id LIMIT 1").get(collectionId) as { id: number } | undefined;
-    if (item) database.prepare("INSERT INTO collection_daily_items (collection_id, day, item_id) VALUES (?, ?, ?)").run(collectionId, today, item.id);
-    return;
-  }
-
   const endDate = new Date(`${today}T00:00:00Z`);
-  for (let date = new Date(`${firstDay}T00:00:00Z`); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
+  for (let date = new Date(`${firstDay ?? today}T00:00:00Z`); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
     const day = date.toISOString().slice(0, 10);
     const exists = database.prepare("SELECT 1 FROM collection_daily_items WHERE collection_id = ? AND day = ?").get(collectionId, day);
     if (exists) continue;
+    const nextDay = new Date(`${day}T00:00:00`);
+    nextDay.setDate(nextDay.getDate() + 1);
     const item = database.prepare(`
       SELECT collection_items.id FROM collection_items
       WHERE collection_items.collection_id = ?
+        AND datetime(collection_items.created_at) < datetime(?)
         AND NOT EXISTS (
           SELECT 1 FROM collection_daily_items
           WHERE collection_daily_items.collection_id = ? AND collection_daily_items.item_id = collection_items.id
         )
       ORDER BY collection_items.created_at, collection_items.id LIMIT 1
-    `).get(collectionId, collectionId) as { id: number } | undefined;
-    if (!item) return;
+    `).get(collectionId, nextDay.toISOString(), collectionId) as { id: number } | undefined;
+    if (!item) continue;
     database.prepare("INSERT INTO collection_daily_items (collection_id, day, item_id) VALUES (?, ?, ?)").run(collectionId, day, item.id);
   }
 }

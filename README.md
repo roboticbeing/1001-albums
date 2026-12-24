@@ -35,6 +35,15 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out [the Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Collection scheduling
+
+New items can become today's pick if the day is still empty, but are never
+scheduled before the local date they were added. If today's pick already exists,
+new items stay in To Listen (or To Read) until a later day selects them.
+Historical gaps are filled only with items that were available on those dates.
+
+Run the scheduling regression tests with `npm test` (Node.js 24 or newer).
+
 ## Provider sign-in setup
 
 Username and password sign-in remain available. Spotify and Google each create an account on first sign-in and reuse it on later sign-ins; provider accounts are not merged by email.
