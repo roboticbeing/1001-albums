@@ -59,7 +59,10 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   const [descriptionMessage, setDescriptionMessage] = useState("");
   const [savingDescription, setSavingDescription] = useState(false);
   const [expandedReviewsFor, setExpandedReviewsFor] = useState<number | null>(null);
+  const [deletingAlbum, setDeletingAlbum] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const activeCollection = mode === "archive" ? archivedCollection : collection;
   const album = activeCollection[index] ?? activeCollection[0];
   const itemLabel = mediaType === "book" ? "book" : mediaType === "song" ? "song" : "album";
@@ -67,7 +70,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   const addItemHref = `/add?collectionId=${collectionId}&mediaType=${mediaType}`;
   const addItemButton = canAddItems && <Link className="collection-add-toggle" href={addItemHref} aria-label={`Add ${itemLabel}`} title={`Add ${itemLabel}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></Link>;
   const areReviewsExpanded = album?.id !== null && album?.id !== undefined && expandedReviewsFor === album.id;
-  const archiveSummary = <div className={album?.whyAdded.trim() ? "archive-summary" : "archive-summary-inline"}>
+  const archiveSummary = <div ref={summaryRef} className="archive-summary-inline">
     <strong>{album?.averageRating == null ? "No ratings yet" : `${album.averageRating.toFixed(1).replace(/\.0$/, "")} / 5 average`}</strong>
     {album?.reviews.length ? <button type="button" aria-expanded={areReviewsExpanded} aria-controls={`archive-reviews-${album.id}`} onClick={() => setExpandedReviewsFor(areReviewsExpanded ? null : album.id)}>{album.reviews.length} review{album.reviews.length === 1 ? "" : "s"}</button> : <span>0 reviews</span>}
   </div>;
@@ -83,6 +86,49 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   useEffect(() => {
     if (userSearchOpen) searchInputRef.current?.focus();
   }, [userSearchOpen]);
+
+  useEffect(() => {
+    const summary = summaryRef.current;
+    const review = summary?.previousElementSibling;
+    const collectionPage = summary?.closest<HTMLElement>(".collection-page");
+    if (!summary || !(review instanceof HTMLElement) || !review.classList.contains("inline-review") || !collectionPage) return;
+
+    const alignReviewLayout = () => {
+      const bandHeight = Number.parseFloat(getComputedStyle(collectionPage, "::before").backgroundSize.split(" ")[1]);
+      const isDesktop = window.matchMedia("(min-width: 641px)").matches;
+      const previous = review.previousElementSibling;
+      const isShortDescription = previous?.classList.contains("collection-description-short");
+      if (isDesktop && (previous?.classList.contains("collection-attribution") || isShortDescription)) {
+        const bounds = review.getBoundingClientRect();
+        const top = bounds.top - collectionPage.getBoundingClientRect().top;
+        const currentGap = Number.parseFloat(getComputedStyle(review).marginTop);
+        const bandStart = Math.floor((top + bounds.height / 2) / (bandHeight / 2)) * (bandHeight / 2);
+        const centeredTop = bandStart + (bandHeight / 2 - bounds.height) / 2;
+        let minimumGap = 24;
+        const note = isShortDescription ? previous?.querySelector(".album-description") : null;
+        if (note) {
+          const range = document.createRange();
+          range.selectNodeContents(note);
+          minimumGap = currentGap + range.getBoundingClientRect().bottom + 8 - bounds.top;
+        }
+        review.style.setProperty("--archive-review-gap", `${Math.max(minimumGap, currentGap + centeredTop - top)}px`);
+      } else {
+        review.style.removeProperty("--archive-review-gap");
+      }
+      const reviewBottom = review.getBoundingClientRect().bottom - collectionPage.getBoundingClientRect().top;
+      const cycleStart = Math.floor(reviewBottom / bandHeight) * bandHeight;
+      const boundary = reviewBottom - cycleStart >= bandHeight / 2 ? cycleStart + bandHeight : cycleStart;
+      const gap = isDesktop ? Math.max(10, boundary + 12 - reviewBottom) : 10;
+      summary.style.setProperty("--archive-summary-gap", `${gap}px`);
+    };
+
+    const observer = new ResizeObserver(alignReviewLayout);
+    observer.observe(review);
+    if (review.previousElementSibling) observer.observe(review.previousElementSibling);
+    observer.observe(collectionPage);
+    alignReviewLayout();
+    return () => observer.disconnect();
+  }, [album?.id, album?.title, mode, canReview, editingDescription]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -102,6 +148,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   }, [activeCollection.length]);
 
   function selectMode(nextMode: "unchosen" | "archive") {
+    setDeleteMessage("");
     setMode(nextMode);
     setIndex(0);
     setUserQuery("");
@@ -110,6 +157,7 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   }
 
   function move(step: number) {
+    setDeleteMessage("");
     setUserQuery("");
     setUserSearchOpen(false);
     setEditingDescription(false);
@@ -160,15 +208,32 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
   }
 
   async function deleteAlbum() {
-    if (!album?.id || !window.confirm(`Delete ${album.title} from the collection?`)) return;
-    const response = await fetch(`/api/collections/${collectionId}/items/${album.id}`, { method: "DELETE" });
-    if (!response.ok) return;
-    const remainingCollection = collection.filter((item) => item.id !== album.id);
-    const remainingArchive = archivedCollection.filter((item) => item.id !== album.id);
-    setCollection(remainingCollection);
-    setArchivedCollection(remainingArchive);
-    const remaining = mode === "archive" ? remainingArchive : remainingCollection;
-    setIndex((current) => Math.min(current, Math.max(remaining.length - 1, 0)));
+    if (!album?.id || deletingAlbum || !window.confirm(`Remove ${album.title} from the collection?`)) return;
+    setDeleteMessage("");
+    setDeletingAlbum(true);
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/items/${album.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { error?: string } | null;
+        setDeleteMessage(result?.error ?? `Could not remove the ${itemLabel}.`);
+        return;
+      }
+      const remainingCollection = collection.filter((item) => item.id !== album.id);
+      const remainingArchive = archivedCollection.filter((item) => item.id !== album.id);
+      setCollection(remainingCollection);
+      setArchivedCollection(remainingArchive);
+      const remaining = mode === "archive" ? remainingArchive : remainingCollection;
+      if (!remaining.length && (remainingCollection.length || remainingArchive.length)) {
+        setMode(remainingCollection.length ? "unchosen" : "archive");
+        setIndex(0);
+      } else {
+        setIndex((current) => Math.min(current, Math.max(remaining.length - 1, 0)));
+      }
+    } catch (error) {
+      setDeleteMessage(error instanceof Error ? error.message : `Could not remove the ${itemLabel}.`);
+    } finally {
+      setDeletingAlbum(false);
+    }
   }
 
   function jumpToAlbum(target: CollectionAlbum) {
@@ -261,8 +326,9 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
                   <button className="collection-action" type="button" onClick={() => { setEditingDescription(false); setDescriptionMessage(""); }}>Cancel</button>
                 </div>
                 {descriptionMessage && <p className="collection-description-message" role="status">{descriptionMessage}</p>}
-              </form> : mode === "archive" && !album.whyAdded.trim() ? archiveSummary : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={mode === "archive" ? 100 : 240} className={`collection-description${mode === "archive" ? ` collection-description-rated collection-description-${album.whyAdded.trim().length <= 50 ? "short" : "long"}` : ""}`} emptyText="¯\_(ツ)_/¯" footer={mode === "archive" && archiveSummary} />}
+              </form> : mode === "archive" && !album.whyAdded.trim() ? null : <ExpandableDescription key={album.id ?? album.title} text={album.whyAdded} limit={mode === "archive" ? 100 : 240} className={`collection-description${mode === "archive" ? ` collection-description-rated collection-description-${album.whyAdded.trim().length <= 50 ? "short" : "long"}` : ""}`} emptyText="¯\_(ツ)_/¯" />}
               {mode === "archive" && canReview && album.id !== null && <InlineReview albumId={album.id} collectionId={collectionId} compact onReviewSaved={updateReview} />}
+              {mode === "archive" && archiveSummary}
               {mode === "archive" && areReviewsExpanded && <section className="archive-reviews" id={`archive-reviews-${album.id}`} aria-labelledby={`archive-reviews-heading-${album.id}`}>
                 <h3 id={`archive-reviews-heading-${album.id}`}>Reviews</h3>
                 {album.reviews.map((review, reviewIndex) => <article key={`${review.author}-${reviewIndex}`}>
@@ -279,7 +345,8 @@ export function CollectionBrowser({ albums, archive, selectedArchiveDay, collect
               <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={`Previous ${mediaType}`}>←</button><span>Flip through the collection</span><button type="button" onClick={() => move(1)} disabled={index === activeCollection.length - 1} aria-label={`Next ${mediaType}`}>→</button>
             </div>
             <p className="collection-count">{String(index + 1).padStart(2, "0")} / {String(activeCollection.length).padStart(2, "0")}</p>
-            {album.canDelete && <button className="collection-delete" type="button" onClick={deleteAlbum}>Remove {mediaType}</button>}
+            {album.canDelete && <button className="collection-delete" type="button" disabled={deletingAlbum} onClick={deleteAlbum}>{deletingAlbum ? "Removing..." : `Remove ${mediaType}`}</button>}
+            {deleteMessage && <p className="collection-delete-message" role="alert">{deleteMessage}</p>}
           </div>
         </section>
         <nav className="stage-links" aria-label="Collection navigation"><Link href="/">Home <span aria-hidden="true">↗</span></Link>{profileUsername && mediaType === "album" && <Link href={`/profile/${encodeURIComponent(profileUsername)}#create-collection`}>Create book collection</Link>}{profileUsername ? <Link href={`/profile/${encodeURIComponent(profileUsername)}`}>Profile</Link> : <Link href="/login">Account</Link>}</nav>

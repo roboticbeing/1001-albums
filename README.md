@@ -44,6 +44,14 @@ Historical gaps are filled only with items that were available on those dates.
 
 Run the scheduling regression tests with `npm test` (Node.js 24 or newer).
 
+## Collection browsing
+
+The collection page uses a stacked layout on small screens and keeps album
+details and reviews beside the cover on larger screens. Rating summaries appear
+below the review box. Removing an item requires
+confirmation; failed requests display an error and leave the item in place.
+Removing the last item in To Listen switches to History when history is available.
+
 ## Provider sign-in setup
 
 Username and password sign-in remain available. Spotify and Google each create an account on first sign-in and reuse it on later sign-ins; provider accounts are not merged by email.
