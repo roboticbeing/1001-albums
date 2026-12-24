@@ -810,3 +810,41 @@ a { color: inherit; text-decoration: none; }
   .profile-setup-card { grid-template-columns: 1fr; }
   .profile-setup-avatar { border-bottom: 1px solid rgba(39, 41, 36, .16); border-right: 0; min-height: auto; padding: 0 0 18px; }
 }
+
+@media (max-width: 760px) {
+  .album-stage {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    padding: max(64px, calc(env(safe-area-inset-top) + 52px)) max(18px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  }
+  .album-view { display: flex; flex-direction: column; gap: 24px; min-height: 0; width: 100%; }
+  .cover-column { justify-self: auto; width: 100%; }
+  .album-cover-link { width: min(84vw, 390px); }
+  .book-view .album-cover-link { width: min(56vw, 260px); }
+  .book-view .album-cover { aspect-ratio: 2 / 3; }
+  .album-info { margin-top: 0; text-align: center; }
+  .album-details { text-align: center; }
+  .album-line { justify-content: center; font-size: 16px; }
+  .album-artist-year { white-space: normal; }
+  .album-info .submitted-by { margin-top: 14px; }
+  .album-info .inline-review-form { grid-template-columns: minmax(0, 1fr); margin-left: auto; margin-right: auto; max-width: 360px; }
+  .album-info .rating-rail { grid-row: auto; }
+  .album-info .star-rating { justify-content: center; }
+  .album-info .inline-review-message { grid-column: auto; grid-row: auto; }
+  .stage-links { flex-wrap: wrap; gap: 16px 24px; }
+  .song-day-empty-page { justify-content: center; }
+}
+
+@media (max-width: 640px) {
+  .user-corner { right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
+  .add-page {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    padding-top: max(64px, calc(env(safe-area-inset-top) + 52px));
+  }
+  .add-page .album-form { padding: 18px; }
+  .add-page .album-search-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .add-page .selected-album { max-width: none; }
+  .add-page .added-toast { grid-column: 1; max-width: none; }
+  .add-page .added-toast a { white-space: normal; }
+}

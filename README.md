@@ -1,3 +1,7 @@
+# Collections
+
+Shared collections for albums, songs, and books.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -51,6 +55,14 @@ details and reviews beside the cover on larger screens. Rating summaries appear
 below the review box. Removing an item requires
 confirmation; failed requests display an error and leave the item in place.
 Removing the last item in To Listen switches to History when history is available.
+
+## Progressive web app
+
+The production app includes a web manifest and can be installed from supported
+browsers when served over HTTPS. The service worker is registered only in
+production and caches only the offline page and app icons; authenticated pages,
+collection data, and API responses are not stored offline. Navigating without
+a connection shows an offline message until the device reconnects.
 
 ## Provider sign-in setup
 
